@@ -154,6 +154,14 @@ export interface MockTransaction {
   type: TransactionType
   /** Absolute amount in INR (sign is implied by `type`). */
   amount: number
+  /**
+   * Optional free-text note / raw description (bank SMS or CSV text). Kept out
+   * of `merchant` so the search can target it independently; not used by the
+   * dashboard's recent list. Metadata intended for a future backend.
+   */
+  description?: string
+  /** Optional FK to an account (`ACCOUNTS[].id`); undefined for the dashboard rows. */
+  accountId?: string
 }
 
 /** The dashboard's 5 most recent transactions, newest first. Fictional. */

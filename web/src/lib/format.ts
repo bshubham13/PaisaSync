@@ -42,3 +42,34 @@ export function formatShortDate(iso: string): string {
 export function formatSignedINR(amount: number, positive: boolean): string {
   return `${positive ? '+' : '−'}${inr.format(amount)}`
 }
+
+const dayFormatter = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/**
+ * Human day-group header for a transaction list. Returns "Today" / "Yesterday"
+ * when the ISO date matches those, otherwise a readable date, e.g. "Thu, 26 Nov 2026".
+ * Treated as a plain calendar date (no time component).
+ */
+export function formatDayGroup(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const diffDays = Math.round((startOfToday.getTime() - day.getTime()) / 86_400_000)
+
+  if (diffDays === 0) return 'Today'
+  if (diffDays === 1) return 'Yesterday'
+  return dayFormatter.format(d)
+}
+
+/** ISO calendar-day key ("2026-11-26") for a given ISO timestamp or date. */
+export function isoDayKey(iso: string): string {
+  return iso.slice(0, 10)
+}

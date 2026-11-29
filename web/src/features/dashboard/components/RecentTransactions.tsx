@@ -1,41 +1,11 @@
-import {
-  ArrowUpRight,
-  Banknote,
-  Car,
-  Clapperboard,
-  HeartPulse,
-  House,
-  ShoppingBag,
-  UtensilsCrossed,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { formatSignedINR, formatShortDate } from '../../../lib/format'
+import { categoryMeta } from '../../../lib/categoryMeta'
 import { useBreakpoint } from '../../../lib/useBreakpoint'
 import {
   RECENT_TRANSACTIONS,
   type MockTransaction,
 } from '../mockData'
-
-interface CategoryMeta {
-  icon: LucideIcon
-  accentClass: string
-}
-
-/** Merchant/category icon treatment — kept inside the theme family. */
-const CATEGORY_META: Record<string, CategoryMeta> = {
-  'Food & Dining': { icon: UtensilsCrossed, accentClass: 'bg-accent/10 text-accent' },
-  Shopping: { icon: ShoppingBag, accentClass: 'bg-info/10 text-info' },
-  Transport: { icon: Car, accentClass: 'bg-chart-sky/10 text-chart-sky' },
-  Health: { icon: HeartPulse, accentClass: 'bg-chart-coral/10 text-chart-coral' },
-  Entertainment: { icon: Clapperboard, accentClass: 'bg-chart-lilac/10 text-chart-lilac' },
-  'Rent & Housing': { icon: House, accentClass: 'bg-muted/15 text-muted' },
-}
-
-const FALLBACK_META: CategoryMeta = { icon: Banknote, accentClass: 'bg-muted/15 text-muted' }
-
-function categoryMeta(category: string): CategoryMeta {
-  return CATEGORY_META[category] ?? FALLBACK_META
-}
 
 function TransactionRow({ tx }: { tx: MockTransaction }) {
   const credit = tx.type === 'credit'
@@ -76,7 +46,7 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
 }
 
 /** Phase 2C — the 5 most recent mock transactions (3 shown on narrow screens). */
-export function RecentTransactions() {
+export function RecentTransactions({ onViewAll }: { onViewAll?: () => void }) {
   const isWide = useBreakpoint(640)
   const visible = isWide ? RECENT_TRANSACTIONS : RECENT_TRANSACTIONS.slice(0, 3)
 
@@ -90,10 +60,7 @@ export function RecentTransactions() {
 
       <button
         type="button"
-        aria-disabled="true"
-        onClick={() => {
-          /* Intentional no-op — Transactions page lands in a later phase. */
-        }}
+        onClick={onViewAll}
         className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
       >
         <ArrowUpRight className="size-3.5" aria-hidden="true" />

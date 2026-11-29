@@ -10,6 +10,7 @@ import {
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
+import { TransactionsPage } from '../../features/transactions/TransactionsPage'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
 import type { NavId } from '../../features/navigation/config'
 
@@ -61,7 +62,10 @@ export function AppShell() {
   }
 
   function renderPage() {
-    if (active === 'overview') return <DashboardPage />
+    if (active === 'overview') {
+      return <DashboardPage onNavigateTransactions={() => navigate('transactions')} />
+    }
+    if (active === 'transactions') return <TransactionsPage />
     return (
       <PlaceholderPage
         title={meta.title}

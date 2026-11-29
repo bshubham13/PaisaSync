@@ -21,7 +21,7 @@ function greeting(): string {
  * Phase 2A — Dashboard head. Greeting + period navigation, the total-balance
  * hero, and the three income/expense/savings KPI cards. All figures are mock.
  */
-export function DashboardPage() {
+export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactions?: () => void }) {
   const [index, setIndex] = useState(CURRENT_MONTH_INDEX)
   const [hidden, setHidden] = useState(false)
 
@@ -105,7 +105,7 @@ export function DashboardPage() {
             </h3>
             <p className="mt-0.5 text-sm text-muted">The latest activity across your accounts</p>
           </div>
-          <RecentTransactions />
+          <RecentTransactions onViewAll={onNavigateTransactions} />
         </section>
 
         {/* Accounts overview panel */}
