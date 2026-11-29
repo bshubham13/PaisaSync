@@ -6,6 +6,8 @@ import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
 import { CashFlowChart } from './components/CashFlowChart'
 import { SpendingBreakdown } from './components/SpendingBreakdown'
+import { RecentTransactions } from './components/RecentTransactions'
+import { AccountsOverview } from './components/AccountsOverview'
 import { CHART } from './components/chartTheme'
 
 function greeting(): string {
@@ -116,6 +118,31 @@ export function DashboardPage() {
             <p className="mt-0.5 text-sm text-muted">Spending by category this period</p>
           </div>
           <SpendingBreakdown month={month} />
+        </section>
+      </div>
+
+      {/* Phase 2C — recent transactions + accounts overview */}
+      <div className="mt-6 grid gap-4 xl:grid-cols-12">
+        {/* Recent transactions panel */}
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-7">
+          <div className="mb-4">
+            <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+              Recent transactions
+            </h3>
+            <p className="mt-0.5 text-sm text-muted">The latest activity across your accounts</p>
+          </div>
+          <RecentTransactions />
+        </section>
+
+        {/* Accounts overview panel */}
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-5">
+          <div className="mb-4">
+            <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+              Accounts
+            </h3>
+            <p className="mt-0.5 text-sm text-muted">Balances across 6 accounts</p>
+          </div>
+          <AccountsOverview />
         </section>
       </div>
     </div>

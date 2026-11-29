@@ -28,3 +28,17 @@ export function formatPercent(value: number): string {
   const sign = value > 0 ? '+' : value < 0 ? '-' : ''
   return `${sign}${Math.abs(value).toFixed(1)}%`
 }
+
+const shortMonth = new Intl.DateTimeFormat('en-IN', { month: 'short' })
+
+/** Short display date for a given ISO date, e.g. "Nov 28". */
+export function formatShortDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  return `${shortMonth.format(d)} ${d.getDate()}`
+}
+
+/** Absolute INR amount with an explicit sign, e.g. "+₹1,100" / "−₹486". */
+export function formatSignedINR(amount: number, positive: boolean): string {
+  return `${positive ? '+' : '−'}${inr.format(amount)}`
+}

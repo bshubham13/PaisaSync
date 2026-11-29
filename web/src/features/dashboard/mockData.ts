@@ -137,6 +137,55 @@ export const MONTHS: MonthBalance[] = [
   },
 ]
 
+/* ---------------------------------------------------------
+   Phase 2C — Recent transactions & accounts overview (mock)
+   --------------------------------------------------------- */
+
+export type TransactionType = 'credit' | 'debit'
+
+export interface MockTransaction {
+  id: string
+  merchant: string
+  /** Category name; intended to line up with `categories` naming. */
+  category: string
+  /** ISO date, e.g. "2026-11-28". */
+  date: string
+  /** Direction of money movement. */
+  type: TransactionType
+  /** Absolute amount in INR (sign is implied by `type`). */
+  amount: number
+}
+
+/** The dashboard's 5 most recent transactions, newest first. Fictional. */
+export const RECENT_TRANSACTIONS: MockTransaction[] = [
+  { id: 't-5', merchant: 'Zomato', category: 'Food & Dining', date: '2026-11-28', type: 'debit', amount: 486 },
+  { id: 't-4', merchant: 'Myntra', category: 'Shopping', date: '2026-11-27', type: 'debit', amount: 1920 },
+  { id: 't-3', merchant: 'Uber', category: 'Transport', date: '2026-11-26', type: 'debit', amount: 312 },
+  { id: 't-2', merchant: 'Apollo Pharmacy', category: 'Health', date: '2026-11-25', type: 'debit', amount: 748 },
+  { id: 't-1', merchant: 'Amazon Refund', category: 'Shopping', date: '2026-11-24', type: 'credit', amount: 1100 },
+]
+
+export type AccountType = 'bank' | 'savings' | 'wallet' | 'cash'
+
+export interface MockAccount {
+  id: string
+  name: string
+  type: AccountType
+  /** Current balance in INR. */
+  balance: number
+}
+
+/** Accounts backing the total balance. Balances reconcile with the current
+ *  month's `totalBalance` (482350) and the hero's "6 accounts · no debts". */
+export const ACCOUNTS: MockAccount[] = [
+  { id: 'a-1', name: 'Salary Account', type: 'bank', balance: 138500 },
+  { id: 'a-2', name: 'Everyday Checking', type: 'bank', balance: 109300 },
+  { id: 'a-3', name: 'High-Yield Saver', type: 'savings', balance: 162000 },
+  { id: 'a-4', name: 'Emergency Fund', type: 'savings', balance: 52000 },
+  { id: 'a-5', name: 'Digital Wallet', type: 'wallet', balance: 12550 },
+  { id: 'a-6', name: 'Cash on Hand', type: 'cash', balance: 8000 },
+]
+
 /** Index of the current month within MONTHS. */
 export const CURRENT_MONTH_INDEX = MONTHS.findIndex((m) => m.key === CURRENT)
 
