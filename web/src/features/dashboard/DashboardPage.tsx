@@ -4,6 +4,9 @@ import { MONTHS, CURRENT_MONTH_INDEX } from './mockData'
 import { PeriodSelector } from './components/PeriodSelector'
 import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
+import { CashFlowChart } from './components/CashFlowChart'
+import { SpendingBreakdown } from './components/SpendingBreakdown'
+import { CHART } from './components/chartTheme'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -77,6 +80,43 @@ export function DashboardPage() {
           trendClass="text-accent"
           hidden={hidden}
         />
+      </div>
+
+      {/* Phase 2B — visualizations: cash flow + spending breakdown */}
+      <div className="mt-6 grid gap-4 xl:grid-cols-12">
+        {/* Cash flow panel */}
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-7">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+                Cash flow
+              </h3>
+              <p className="mt-0.5 text-sm text-muted">Income and expenses, week by week</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: CHART.income }} aria-hidden="true" />
+                Income
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: CHART.expense }} aria-hidden="true" />
+                Expenses
+              </span>
+            </div>
+          </div>
+          <CashFlowChart month={month} />
+        </section>
+
+        {/* Spending breakdown panel */}
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-5">
+          <div className="mb-5">
+            <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+              Where it goes
+            </h3>
+            <p className="mt-0.5 text-sm text-muted">Spending by category this period</p>
+          </div>
+          <SpendingBreakdown month={month} />
+        </section>
       </div>
     </div>
   )

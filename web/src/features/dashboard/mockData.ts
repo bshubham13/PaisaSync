@@ -33,6 +33,10 @@ export interface MonthBalance {
     expenses: number[]
     savings: number[]
   }
+  /** Cash-flow day-series used by the Cash Flow chart (income vs expenses). */
+  cashFlow: { day: string; income: number; expenses: number }[]
+  /** Expense distribution by category for the current month. */
+  categories: { name: string; value: number }[]
 }
 
 const CURRENT = '2026-11'
@@ -52,6 +56,22 @@ export const MONTHS: MonthBalance[] = [
       expenses: [18500, 17600, 17000, 17400, 17700],
       savings: [4500, 6400, 5000, 7600, 6300],
     },
+    cashFlow: [
+      { day: 'W1', income: 23600, expenses: 17600 },
+      { day: 'W2', income: 23600, expenses: 17600 },
+      { day: 'W3', income: 23600, expenses: 17700 },
+      { day: 'W4', income: 23600, expenses: 17600 },
+      { day: 'W5', income: 23600, expenses: 17700 },
+    ],
+    categories: [
+      { name: 'Rent & Housing', value: 26000 },
+      { name: 'Food & Dining', value: 17000 },
+      { name: 'Shopping', value: 13000 },
+      { name: 'Transport', value: 9200 },
+      { name: 'Health', value: 7000 },
+      { name: 'Entertainment', value: 6500 },
+      { name: 'Other', value: 9500 },
+    ],
   },
   {
     key: '2026-10',
@@ -67,6 +87,22 @@ export const MONTHS: MonthBalance[] = [
       expenses: [18000, 18500, 17700, 18300, 18100],
       savings: [6500, 7500, 7300, 7100, 7400],
     },
+    cashFlow: [
+      { day: 'W1', income: 25300, expenses: 18100 },
+      { day: 'W2', income: 25200, expenses: 18100 },
+      { day: 'W3', income: 25300, expenses: 18100 },
+      { day: 'W4', income: 25200, expenses: 18200 },
+      { day: 'W5', income: 25400, expenses: 18100 },
+    ],
+    categories: [
+      { name: 'Rent & Housing', value: 27500 },
+      { name: 'Food & Dining', value: 18000 },
+      { name: 'Shopping', value: 13500 },
+      { name: 'Transport', value: 9500 },
+      { name: 'Health', value: 7500 },
+      { name: 'Entertainment', value: 6800 },
+      { name: 'Other', value: 7800 },
+    ],
   },
   {
     key: '2026-11',
@@ -82,6 +118,22 @@ export const MONTHS: MonthBalance[] = [
       expenses: [18000, 19500, 17500, 18500, 18900],
       savings: [10000, 10500, 7000, 8000, 10600],
     },
+    cashFlow: [
+      { day: 'W1', income: 27700, expenses: 18500 },
+      { day: 'W2', income: 27800, expenses: 18500 },
+      { day: 'W3', income: 27700, expenses: 18400 },
+      { day: 'W4', income: 27600, expenses: 18500 },
+      { day: 'W5', income: 27700, expenses: 18500 },
+    ],
+    categories: [
+      { name: 'Rent & Housing', value: 28000 },
+      { name: 'Food & Dining', value: 18500 },
+      { name: 'Shopping', value: 14200 },
+      { name: 'Transport', value: 9800 },
+      { name: 'Health', value: 7600 },
+      { name: 'Entertainment', value: 6900 },
+      { name: 'Other', value: 7400 },
+    ],
   },
 ]
 
