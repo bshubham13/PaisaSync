@@ -1,0 +1,93 @@
+/**
+ * PaisaSync — mock dashboard data.
+ *
+ * CLEARLY FICTIONAL demo figures for presentation only. No backend exists;
+ * everything here is hand-authored placeholder data. Replace when the API
+ * integration phase arrives.
+ */
+
+export interface MonthBalance {
+  /** Stable key, e.g. "2026-11". */
+  key: string
+  /** Display month name, e.g. "November". */
+  month: string
+  year: number
+  /** Total net balance across accounts, in INR. */
+  totalBalance: number
+  /** Income in the period, INR. */
+  income: number
+  /** Expenses in the period, INR. */
+  expenses: number
+  /** Savings (income − expenses), INR. */
+  savings: number
+  /** Trends vs the previous month, in percent points (e.g. 2.1 = +2.1%). */
+  trends: {
+    balance: number
+    income: number
+    expenses: number
+    savings: number
+  }
+  /** Weekly mini-series for the period sparklines (sums approx. the totals). */
+  spark: {
+    income: number[]
+    expenses: number[]
+    savings: number[]
+  }
+}
+
+const CURRENT = '2026-11'
+
+export const MONTHS: MonthBalance[] = [
+  {
+    key: '2026-09',
+    month: 'September',
+    year: 2026,
+    totalBalance: 412000,
+    income: 118000,
+    expenses: 88200,
+    savings: 29800,
+    trends: { balance: -0.4, income: 1.2, expenses: 3.1, savings: -4.2 },
+    spark: {
+      income: [23000, 24000, 22000, 25000, 24000],
+      expenses: [18500, 17600, 17000, 17400, 17700],
+      savings: [4500, 6400, 5000, 7600, 6300],
+    },
+  },
+  {
+    key: '2026-10',
+    month: 'October',
+    year: 2026,
+    totalBalance: 436250,
+    income: 126400,
+    expenses: 90600,
+    savings: 35800,
+    trends: { balance: 1.3, income: 7.1, expenses: 2.7, savings: 20.1 },
+    spark: {
+      income: [24500, 26000, 25000, 25400, 25500],
+      expenses: [18000, 18500, 17700, 18300, 18100],
+      savings: [6500, 7500, 7300, 7100, 7400],
+    },
+  },
+  {
+    key: '2026-11',
+    month: 'November',
+    year: 2026,
+    totalBalance: 482350,
+    income: 138500,
+    expenses: 92400,
+    savings: 46100,
+    trends: { balance: 2.1, income: 9.6, expenses: 2.0, savings: 28.8 },
+    spark: {
+      income: [28000, 30000, 24500, 26500, 29500],
+      expenses: [18000, 19500, 17500, 18500, 18900],
+      savings: [10000, 10500, 7000, 8000, 10600],
+    },
+  },
+]
+
+/** Index of the current month within MONTHS. */
+export const CURRENT_MONTH_INDEX = MONTHS.findIndex((m) => m.key === CURRENT)
+
+export function isCurrentMonth(month: MonthBalance): boolean {
+  return month.key === CURRENT
+}

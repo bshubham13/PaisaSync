@@ -1,0 +1,56 @@
+/* =========================================================
+   PaisaSync — Design Tokens
+   "Quiet Money": dark-first editorial fintech identity.
+   Tailwind CSS v4 CSS-first tokens (@theme).
+   These variables are emitted on :root so both Tailwind
+   utilities AND plain CSS (charts, components) can use them.
+   ========================================================= */
+
+@theme {
+  /* ---- Typography ---- */
+  --font-display: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* ---- Surfaces (warm charcoal ink) ---- */
+  --color-background: #0f1013;
+  --color-surface: #16181d;
+  --color-surface-2: #1a1d24;
+  --color-surface-3: #22262f;
+
+  /* ---- Hairlines & separation ---- */
+  --color-border: #272b34;
+  --color-border-strong: #343b47;
+
+  /* ---- Text ---- */
+  --color-foreground: #f5f5f3;
+  --color-muted: #a6abb4;
+  --color-faint: #6c7280;
+
+  /* ---- Brand accent: ember gold ---- */
+  --color-accent: #e8b15c;
+  --color-accent-strong: #f2c679;
+  --color-accent-deep: #c88f3e;
+  --color-on-accent: #1a1508;
+
+  /* ---- Semantic (money movement) ---- */
+  --color-pos: #34b58d; /* income  - teal   */
+  --color-neg: #e06b5a; /* expense - coral  */
+  --color-info: #8b96f5;
+  --color-warn: #e8a23c;
+
+  /* ---- Chart categorical (curated, harmonious) ---- */
+  --color-chart-gold: #e8b15c;
+  --color-chart-teal: #34b58d;
+  --color-chart-periwinkle: #8b96f5;
+  --color-chart-coral: #e06b5a;
+  --color-chart-lilac: #b98ae6;
+  --color-chart-sky: #6fb7c9;
+  --color-chart-muted: #525a66;
+
+  /* ---- Radii & elevation (defaults to build on later) ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+}
