@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { formatSignedINR, formatShortDate } from '../../../lib/format'
+import { useBreakpoint } from '../../../lib/useBreakpoint'
 import {
   RECENT_TRANSACTIONS,
   type MockTransaction,
@@ -74,12 +75,15 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
   )
 }
 
-/** Phase 2C — the 5 most recent mock transactions. */
+/** Phase 2C — the 5 most recent mock transactions (3 shown on narrow screens). */
 export function RecentTransactions() {
+  const isWide = useBreakpoint(640)
+  const visible = isWide ? RECENT_TRANSACTIONS : RECENT_TRANSACTIONS.slice(0, 3)
+
   return (
     <div className="flex flex-col -m-1">
       <ul className="flex flex-col">
-        {RECENT_TRANSACTIONS.map((tx) => (
+        {visible.map((tx) => (
           <TransactionRow key={tx.id} tx={tx} />
         ))}
       </ul>
