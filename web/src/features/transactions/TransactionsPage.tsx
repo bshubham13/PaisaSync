@@ -3,12 +3,14 @@ import { TRANSACTIONS } from './transactionsMock'
 import { TransactionFilters, type FilterId } from './components/TransactionFilters'
 import { SummaryMetrics } from './components/SummaryMetrics'
 import { TransactionList } from './components/TransactionList'
+import { TransactionDetails } from './components/TransactionDetails'
 import { EmptyState } from './components/EmptyState'
 
-/** Phase 3A — Transactions page: search, type filter, summary, grouped list. */
+/** Phase 3A/B — Transactions page: search, type filter, summary, grouped list, detail dialog. */
 export function TransactionsPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   // Single source of truth for both the list and the summary metrics.
   const visible = useMemo(() => {
@@ -38,6 +40,10 @@ export function TransactionsPage() {
     setFilter('all')
   }
 
+  // The transaction currently shown in the detail dialog (kept mounted beneath it,
+  // so opening/closing never disturbs the search/filter state).
+  const selected = TRANSACTIONS.find((t) => t.id === selectedId) ?? null
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <TransactionFilters
@@ -52,8 +58,10 @@ export function TransactionsPage() {
       {visible.length === 0 ? (
         <EmptyState onClear={clearFilters} />
       ) : (
-        <TransactionList transactions={visible} />
+        <TransactionList transactions={visible} onSelect={setSelectedId} />
       )}
+
+      {selected && <TransactionDetails tx={selected} onClose={() => setSelectedId(null)} />}
     </div>
   )
 }

@@ -4,10 +4,11 @@ import { TransactionRow } from './TransactionRow'
 
 interface TransactionListProps {
   transactions: MockTransaction[]
+  onSelect: (id: string) => void
 }
 
 /** Groups already-sorted (newest-first) transactions into date groups with headers. */
-export function TransactionList({ transactions }: TransactionListProps) {
+export function TransactionList({ transactions, onSelect }: TransactionListProps) {
   const groups: { key: string; label: string; items: MockTransaction[] }[] = []
 
   for (const tx of transactions) {
@@ -29,7 +30,7 @@ export function TransactionList({ transactions }: TransactionListProps) {
           </h3>
           <ul className="flex flex-col">
             {group.items.map((tx) => (
-              <TransactionRow key={tx.id} tx={tx} />
+              <TransactionRow key={tx.id} tx={tx} onSelect={onSelect} />
             ))}
           </ul>
         </section>

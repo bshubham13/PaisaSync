@@ -1,6 +1,7 @@
 import {
   Banknote,
   Car,
+  CircleDollarSign,
   Clapperboard,
   HeartPulse,
   House,
@@ -22,6 +23,7 @@ export const CATEGORY_META: Record<string, CategoryMeta> = {
   Health: { icon: HeartPulse, accentClass: 'bg-chart-coral/10 text-chart-coral' },
   Entertainment: { icon: Clapperboard, accentClass: 'bg-chart-lilac/10 text-chart-lilac' },
   'Rent & Housing': { icon: House, accentClass: 'bg-muted/15 text-muted' },
+  Income: { icon: CircleDollarSign, accentClass: 'bg-pos/10 text-pos' },
 }
 
 export const FALLBACK_META: CategoryMeta = { icon: Banknote, accentClass: 'bg-muted/15 text-muted' }

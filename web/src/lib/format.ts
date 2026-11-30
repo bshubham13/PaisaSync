@@ -73,3 +73,17 @@ export function formatDayGroup(iso: string): string {
 export function isoDayKey(iso: string): string {
   return iso.slice(0, 10)
 }
+
+const fullDateFormatter = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** Full readable date for a given ISO date, e.g. "Saturday, 28 November 2026". */
+export function formatFullDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  return fullDateFormatter.format(d)
+}
