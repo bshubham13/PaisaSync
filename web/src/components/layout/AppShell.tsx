@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowLeftRight,
   Wallet,
@@ -11,7 +11,11 @@ import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
 import { TransactionsPage } from '../../features/transactions/TransactionsPage'
+import { TransactionForm, type TransactionFormValues } from '../../features/transactions/components/TransactionForm'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
+import { TRANSACTIONS } from '../../features/transactions/transactionsMock'
+import { nextTransactionId } from '../../lib/transactionIds'
+import type { MockTransaction } from '../../features/dashboard/mockData'
 import type { NavId } from '../../features/navigation/config'
 
 interface PageMeta {
@@ -55,17 +59,51 @@ export function AppShell() {
   const [active, setActive] = useState<NavId>('overview')
   const [navOpen, setNavOpen] = useState(false)
 
+  // Live transaction list — single source of truth for the Transactions page.
+  // Added rows are prepended here; the static TRANSACTIONS array is never mutated.
+  const [transactions, setTransactions] = useState<MockTransaction[]>(TRANSACTIONS)
+
+  // Add-transaction dialog + success toast.
+  const [showAdd, setShowAdd] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+
+  // Auto-dismiss the success toast.
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2600)
+    return () => clearTimeout(t)
+  }, [toast])
+
   const meta = PAGE_META[active]
   const navigate = (id: NavId) => {
     setActive(id)
     setNavOpen(false)
+    setShowAdd(false)
+  }
+
+  const onAddTransaction = (values: TransactionFormValues) => {
+    const tx: MockTransaction = {
+      id: nextTransactionId(transactions),
+      merchant: values.merchant,
+      category: values.category,
+      date: values.date,
+      type: values.type,
+      amount: values.amount,
+      accountId: values.accountId,
+      description: values.description,
+    }
+    setTransactions((prev) => [tx, ...prev])
+    setShowAdd(false)
+    setToast(`${values.merchant} added`)
   }
 
   function renderPage() {
     if (active === 'overview') {
       return <DashboardPage onNavigateTransactions={() => navigate('transactions')} />
     }
-    if (active === 'transactions') return <TransactionsPage />
+    if (active === 'transactions') {
+      return <TransactionsPage transactions={transactions} />
+    }
     return (
       <PlaceholderPage
         title={meta.title}
@@ -83,9 +121,27 @@ export function AppShell() {
           title={meta.title}
           subtitle={meta.subtitle}
           onOpenNav={() => setNavOpen(true)}
+          onAddTransaction={active === 'transactions' ? () => setShowAdd(true) : undefined}
         />
         <main className="flex-1">{renderPage()}</main>
       </div>
+
+      {showAdd && (
+        <TransactionForm
+          onClose={() => setShowAdd(false)}
+          onSubmit={onAddTransaction}
+        />
+      )}
+
+      {/* Success toast */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-foreground px-4 py-2.5 text-sm font-medium text-background shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   )
 }

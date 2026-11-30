@@ -1,12 +1,13 @@
-import { Menu, Search, Bell } from 'lucide-react'
+import { Menu, Search, Bell, Plus } from 'lucide-react'
 
 interface TopbarProps {
   title: string
   subtitle: string
   onOpenNav: () => void
+  onAddTransaction?: () => void
 }
 
-export function Topbar({ title, subtitle, onOpenNav }: TopbarProps) {
+export function Topbar({ title, subtitle, onOpenNav, onAddTransaction }: TopbarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
       <button
@@ -26,6 +27,17 @@ export function Topbar({ title, subtitle, onOpenNav }: TopbarProps) {
       </div>
 
       <div className="flex items-center gap-1">
+        {onAddTransaction && (
+          <button
+            type="button"
+            onClick={onAddTransaction}
+            className="mr-1 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Add transaction</span>
+            <span className="sm:hidden">Add</span>
+          </button>
+        )}
         <button
           type="button"
           aria-label="Search"

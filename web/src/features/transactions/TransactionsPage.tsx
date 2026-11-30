@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react'
-import { TRANSACTIONS } from './transactionsMock'
+import type { MockTransaction } from '../dashboard/mockData'
 import { TransactionFilters, type FilterId } from './components/TransactionFilters'
 import { SummaryMetrics } from './components/SummaryMetrics'
 import { TransactionList } from './components/TransactionList'
 import { TransactionDetails } from './components/TransactionDetails'
 import { EmptyState } from './components/EmptyState'
 
-/** Phase 3A/B — Transactions page: search, type filter, summary, grouped list, detail dialog. */
-export function TransactionsPage() {
+/** Phase 3A/B/C — Transactions page: search, type filter, summary, grouped list, detail dialog. */
+export function TransactionsPage({
+  transactions,
+}: {
+  /** Live transaction list (single source of truth, owned by AppShell). */
+  transactions: MockTransaction[]
+}) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -15,7 +20,7 @@ export function TransactionsPage() {
   // Single source of truth for both the list and the summary metrics.
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return TRANSACTIONS.filter((tx) => {
+    return transactions.filter((tx) => {
       if (filter === 'income' && tx.type !== 'credit') return false
       if (filter === 'expense' && tx.type !== 'debit') return false
       if (q) {
@@ -26,7 +31,7 @@ export function TransactionsPage() {
     })
       .slice()
       .sort((a, b) => b.date.localeCompare(a.date))
-  }, [filter, query])
+  }, [filter, query, transactions])
 
   const income = visible
     .filter((t) => t.type === 'credit')
@@ -42,7 +47,7 @@ export function TransactionsPage() {
 
   // The transaction currently shown in the detail dialog (kept mounted beneath it,
   // so opening/closing never disturbs the search/filter state).
-  const selected = TRANSACTIONS.find((t) => t.id === selectedId) ?? null
+  const selected = transactions.find((t) => t.id === selectedId) ?? null
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
