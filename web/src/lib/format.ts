@@ -3,7 +3,15 @@
 const inr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
+  minimumFractionDigits: 0,
   maximumFractionDigits: 0,
+})
+
+const inrDecimal = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 })
 
 const inrCompact = new Intl.NumberFormat('en-IN', {
@@ -13,9 +21,15 @@ const inrCompact = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 1,
 })
 
-/** Full INR amount, e.g. "₹1,38,500". */
+/**
+ * Full INR amount, e.g. "₹1,38,500" or "₹125.50".
+ * Integral rupee amounts (all existing mock data) render with no decimals to
+ * keep them identical to before; any value carrying paise renders two decimals
+ * so decimals like 125.5 show as "₹125.50" (precision preserved, no rounding
+ * to whole rupees).
+ */
 export function formatINR(value: number): string {
-  return inr.format(value)
+  return Number.isInteger(value) ? inr.format(value) : inrDecimal.format(value)
 }
 
 /** Compact INR, e.g. "₹1.4L" for dense/small displays. */
@@ -38,9 +52,9 @@ export function formatShortDate(iso: string): string {
   return `${shortMonth.format(d)} ${d.getDate()}`
 }
 
-/** Absolute INR amount with an explicit sign, e.g. "+₹1,100" / "−₹486". */
+/** Absolute INR amount with an explicit sign, e.g. "+₹1,100" / "−₹486" / "+₹125.50". */
 export function formatSignedINR(amount: number, positive: boolean): string {
-  return `${positive ? '+' : '−'}${inr.format(amount)}`
+  return `${positive ? '+' : '−'}${formatINR(amount)}`
 }
 
 const dayFormatter = new Intl.DateTimeFormat('en-IN', {

@@ -137,10 +137,10 @@ export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
     const amt = Number(amount)
     if (amount.trim() === '' || !Number.isFinite(amt) || amt <= 0) {
       next.amount = 'Enter an amount greater than zero'
-    } else if (!/^\d{1,7}(\.\d{1,2})?$/.test(amount.trim())) {
+    } else if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount.trim())) {
       next.amount = 'Use a number with up to 2 decimal places (max ₹1,00,00,000)'
     } else if (amt > MAX_AMOUNT) {
-      next.amount = 'Amount is too large'
+      next.amount = 'Amount cannot exceed ₹1,00,00,000'
     }
 
     if (!merchant.trim()) next.merchant = 'Enter a merchant or title'
@@ -164,7 +164,7 @@ export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
 
     onSubmit({
       type,
-      amount: Math.round(Number(amount)),
+      amount: Math.round(Number(amount) * 100) / 100,
       merchant: merchant.trim(),
       category,
       accountId,
