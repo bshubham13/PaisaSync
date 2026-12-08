@@ -1,4 +1,8 @@
-import { summarizeTransactions, type MockTransaction } from '../features/dashboard/mockData'
+import {
+  resolveTransactionClassification,
+  summarizeTransactions,
+  type MockTransaction,
+} from '../features/dashboard/mockData'
 import { formatShortDate } from './format'
 
 export type AnalyticsTimeframe = 'all' | '3m' | '6m' | '12m' | (string & {})
@@ -139,13 +143,17 @@ export function computeFinancialOverview(transactions: MockTransaction[]): Finan
 
   const savingsPaise = incomePaise - expensesPaise
   const savingsRate = incomePaise > 0 ? (savingsPaise / incomePaise) * 100 : null
+  const transactionCount = transactions.filter((tx) => {
+    const c = resolveTransactionClassification(tx)
+    return c === 'INCOME' || c === 'EXPENSE'
+  }).length
 
   return {
     income: incomePaise / 100,
     expenses: expensesPaise / 100,
     savings: savingsPaise / 100,
     savingsRate,
-    transactionCount: transactions.length,
+    transactionCount,
   }
 }
 
@@ -159,7 +167,7 @@ export function computeCategoryExpenses(transactions: MockTransaction[]): Catego
   let totalPaise = 0
 
   for (const tx of transactions) {
-    if (tx.type !== 'debit') continue
+    if (resolveTransactionClassification(tx) !== 'EXPENSE' || !tx.category) continue
     const paise = Math.round(tx.amount * 100)
     totalPaise += paise
     paiseByCategory.set(tx.category, (paiseByCategory.get(tx.category) ?? 0) + paise)
@@ -215,7 +223,7 @@ export function computeSpendingTrend(
   const countByKey = new Map<string, number>()
 
   for (const tx of transactions) {
-    if (tx.type !== 'debit') continue
+    if (resolveTransactionClassification(tx) !== 'EXPENSE') continue
     const key = useDaily ? tx.date : tx.date.slice(0, 7)
     if (!key) continue
     const paise = Math.round(tx.amount * 100)
@@ -252,7 +260,7 @@ export function computeAnalyticsInsights(transactions: MockTransaction[]): Analy
   const activeDays = new Set<string>()
 
   for (const tx of transactions) {
-    if (tx.type !== 'debit') continue
+    if (resolveTransactionClassification(tx) !== 'EXPENSE' || !tx.category) continue
     const paise = Math.round(tx.amount * 100)
     totalDebitPaise += paise
     activeDays.add(tx.date)

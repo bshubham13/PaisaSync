@@ -1,5 +1,5 @@
 import type { Account, AccountWithBalance } from '../features/accounts/types'
-import type { MockTransaction } from '../features/dashboard/mockData'
+import { resolveTransactionClassification, type MockTransaction } from '../features/dashboard/mockData'
 import { TRANSACTIONS } from '../features/transactions/transactionsMock'
 
 const BASELINE_TX_IDS: ReadonlySet<string> = new Set(TRANSACTIONS.map((tx) => tx.id))
@@ -51,15 +51,46 @@ export function deriveAccountBalances(
   const userNetPaiseByAccount = new Map<string, number>()
 
   for (const tx of transactions) {
+    const classification = resolveTransactionClassification(tx)
+    const isBaseline = baselineTransactionIds.has(tx.id)
+
+    if (classification === 'TRANSFER') {
+      if (tx.fromAccountId) {
+        totalCountByAccount.set(tx.fromAccountId, (totalCountByAccount.get(tx.fromAccountId) ?? 0) + 1)
+      }
+      if (tx.toAccountId) {
+        totalCountByAccount.set(tx.toAccountId, (totalCountByAccount.get(tx.toAccountId) ?? 0) + 1)
+      }
+      if (isBaseline) continue
+
+      const paise = Math.round(tx.amount * 100)
+      if (tx.fromAccountId) {
+        userCountByAccount.set(tx.fromAccountId, (userCountByAccount.get(tx.fromAccountId) ?? 0) + 1)
+        userNetPaiseByAccount.set(
+          tx.fromAccountId,
+          (userNetPaiseByAccount.get(tx.fromAccountId) ?? 0) - paise,
+        )
+      }
+      if (tx.toAccountId) {
+        userCountByAccount.set(tx.toAccountId, (userCountByAccount.get(tx.toAccountId) ?? 0) + 1)
+        userNetPaiseByAccount.set(
+          tx.toAccountId,
+          (userNetPaiseByAccount.get(tx.toAccountId) ?? 0) + paise,
+        )
+      }
+      continue
+    }
+
     if (!tx.accountId) continue
 
     totalCountByAccount.set(tx.accountId, (totalCountByAccount.get(tx.accountId) ?? 0) + 1)
 
-    if (baselineTransactionIds.has(tx.id)) continue
+    if (isBaseline) continue
 
     userCountByAccount.set(tx.accountId, (userCountByAccount.get(tx.accountId) ?? 0) + 1)
     const paise = Math.round(tx.amount * 100)
-    const delta = tx.type === 'credit' ? paise : -paise
+    const delta =
+      classification === 'INCOME' || classification === 'LOAN_RECEIVED' ? paise : -paise
     userNetPaiseByAccount.set(tx.accountId, (userNetPaiseByAccount.get(tx.accountId) ?? 0) + delta)
   }
 

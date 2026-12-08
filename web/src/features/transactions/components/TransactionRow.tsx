@@ -1,9 +1,9 @@
-import { ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpRight, ChevronRight, Landmark } from 'lucide-react'
 import { categoryIcon } from '../../../lib/categoryMeta'
 import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
-import { formatSignedINR, formatShortDate } from '../../../lib/format'
+import { formatINR, formatSignedINR, formatShortDate } from '../../../lib/format'
 import type { Category } from '../../categories/types'
-import type { MockTransaction } from '../../dashboard/mockData'
+import { resolveTransactionClassification, type MockTransaction } from '../../dashboard/mockData'
 
 /** A single transaction row, matching the dashboard's row visual language. */
 export function TransactionRow({
@@ -15,9 +15,20 @@ export function TransactionRow({
   categories?: readonly Category[]
   onSelect: (id: string) => void
 }) {
-  const credit = tx.type === 'credit'
-  const resolved = resolveCategory(tx.category, categories)
-  const Icon = categoryIcon(resolved.iconKey)
+  const classification = resolveTransactionClassification(tx)
+  const isTransfer = classification === 'TRANSFER'
+  const isLoan = classification === 'LOAN_RECEIVED'
+  const isIncome = classification === 'INCOME'
+
+  const resolved = !isTransfer && !isLoan ? resolveCategory(tx.category, categories) : null
+  const Icon = isTransfer
+    ? ArrowLeftRight
+    : isLoan
+      ? Landmark
+      : categoryIcon(resolved?.iconKey ?? 'banknote')
+
+  const accentClass = isTransfer || isLoan ? 'bg-info/10 text-info' : (resolved?.accentClass ?? 'bg-muted/15 text-muted')
+  const subtitleLabel = isTransfer ? 'Transfer' : isLoan ? 'Loan received' : (resolved?.name ?? 'Other')
 
   return (
     <li>
@@ -27,7 +38,7 @@ export function TransactionRow({
         className="flex w-full cursor-pointer items-center gap-3.5 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5"
       >
         <span
-          className={`grid size-9 shrink-0 place-items-center rounded-xl ${resolved.accentClass}`}
+          className={`grid size-9 shrink-0 place-items-center rounded-xl ${accentClass}`}
           aria-hidden="true"
         >
           <Icon className="size-4" />
@@ -36,22 +47,26 @@ export function TransactionRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{tx.merchant}</span>
         <span className="truncate text-xs text-faint">
-          {resolved.name} · {formatShortDate(tx.date)}
+          {subtitleLabel} · {formatShortDate(tx.date)}
         </span>
       </span>
 
-      {/* Type indicator + signed amount */}
+      {/* Type indicator + amount */}
       <span
         className={`flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums ${
-          credit ? 'text-pos' : 'text-foreground'
+          isIncome ? 'text-pos' : isLoan ? 'text-info' : 'text-foreground'
         }`}
       >
-        {credit ? (
+        {isTransfer ? (
+          <ArrowLeftRight className="size-3.5 text-info" aria-hidden="true" />
+        ) : isIncome ? (
           <ArrowUpRight className="size-3.5 text-pos" aria-hidden="true" />
+        ) : isLoan ? (
+          <ArrowUpRight className="size-3.5 text-info" aria-hidden="true" />
         ) : (
           <ArrowUpRight className="size-3.5 rotate-90 text-faint" aria-hidden="true" />
         )}
-        {formatSignedINR(tx.amount, credit)}
+        {isTransfer ? formatINR(tx.amount) : formatSignedINR(tx.amount, isIncome || isLoan)}
         </span>
 
         <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />

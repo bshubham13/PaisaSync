@@ -1,4 +1,8 @@
-import type { MockTransaction, TransactionType } from '../features/dashboard/mockData'
+import type {
+  MockTransaction,
+  TransactionClassification,
+  TransactionType,
+} from '../features/dashboard/mockData'
 import { TRANSACTIONS } from '../features/transactions/transactionsMock'
 import { nextTransactionId } from './transactionIds'
 
@@ -26,8 +30,19 @@ export interface TransactionStorage {
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
+const VALID_CLASSIFICATIONS = new Set<TransactionClassification>([
+  'EXPENSE',
+  'INCOME',
+  'TRANSFER',
+  'LOAN_RECEIVED',
+])
+
 function isValidType(value: unknown): value is TransactionType {
   return value === 'credit' || value === 'debit'
+}
+
+function isValidClassification(value: unknown): value is TransactionClassification {
+  return typeof value === 'string' && VALID_CLASSIFICATIONS.has(value as TransactionClassification)
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -40,14 +55,44 @@ function isValidTransaction(value: unknown): value is MockTransaction {
 
   if (!isNonEmptyString(rec.id)) return false
   if (!isNonEmptyString(rec.merchant)) return false
-  if (!isNonEmptyString(rec.category)) return false
   if (typeof rec.date !== 'string' || !ISO_DATE_RE.test(rec.date)) return false
   if (!isValidType(rec.type)) return false
   if (typeof rec.amount !== 'number' || !Number.isFinite(rec.amount) || rec.amount <= 0) {
     return false
   }
+  if (rec.classification !== undefined && !isValidClassification(rec.classification)) {
+    return false
+  }
+  if (rec.category !== undefined && typeof rec.category !== 'string') return false
   if (rec.accountId !== undefined && typeof rec.accountId !== 'string') return false
+  if (rec.fromAccountId !== undefined && typeof rec.fromAccountId !== 'string') return false
+  if (rec.toAccountId !== undefined && typeof rec.toAccountId !== 'string') return false
   if (rec.description !== undefined && typeof rec.description !== 'string') return false
+
+  const effectiveClassification: TransactionClassification =
+    rec.classification !== undefined
+      ? (rec.classification as TransactionClassification)
+      : rec.type === 'credit'
+        ? 'INCOME'
+        : 'EXPENSE'
+
+  if (effectiveClassification === 'TRANSFER') {
+    if (rec.type !== 'debit') return false
+    if (!isNonEmptyString(rec.fromAccountId) || !isNonEmptyString(rec.toAccountId)) return false
+    if (rec.fromAccountId === rec.toAccountId) return false
+    return true
+  }
+
+  if (effectiveClassification === 'LOAN_RECEIVED') {
+    if (rec.type !== 'credit') return false
+    return isNonEmptyString(rec.accountId)
+  }
+
+  // EXPENSE / INCOME must match direction and require category; explicit classification also enforces accountId.
+  if (effectiveClassification === 'EXPENSE' && rec.type !== 'debit') return false
+  if (effectiveClassification === 'INCOME' && rec.type !== 'credit') return false
+  if (!isNonEmptyString(rec.category)) return false
+  if (rec.classification !== undefined && !isNonEmptyString(rec.accountId)) return false
 
   return true
 }
@@ -56,12 +101,15 @@ function normalizeTransaction(tx: MockTransaction): MockTransaction {
   return {
     id: tx.id,
     merchant: tx.merchant,
-    category: tx.category,
+    ...(tx.category !== undefined ? { category: tx.category } : {}),
     date: tx.date,
     type: tx.type,
+    ...(tx.classification !== undefined ? { classification: tx.classification } : {}),
     // Preserve exact decimal INR amount with no rounding.
     amount: tx.amount,
     ...(tx.accountId !== undefined ? { accountId: tx.accountId } : {}),
+    ...(tx.fromAccountId !== undefined ? { fromAccountId: tx.fromAccountId } : {}),
+    ...(tx.toAccountId !== undefined ? { toAccountId: tx.toAccountId } : {}),
     ...(tx.description !== undefined ? { description: tx.description } : {}),
   }
 }

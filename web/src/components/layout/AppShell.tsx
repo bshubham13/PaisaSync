@@ -88,27 +88,103 @@ export function AppShell() {
     setShowAdd(false)
   }
 
-  const onAddTransaction = (values: TransactionFormValues) => {
-    // Stage 3 compatibility adapter: normalize known legacy form labels to stable IDs.
-    const categoryId = LEGACY_CATEGORY_ID_MAP[values.category] ?? values.category
-    const tx: MockTransaction = {
-      id: nextTransactionId(transactions),
+  function buildValidatedTransaction(id: string, values: TransactionFormValues): MockTransaction | null {
+    if (values.classification === 'TRANSFER') {
+      const fromAcc = accounts.find((a) => a.id === values.fromAccountId)
+      const toAcc = accounts.find((a) => a.id === values.toAccountId)
+      if (!fromAcc || !toAcc || fromAcc.id === toAcc.id) {
+        setToast('Choose two valid distinct accounts for the transfer')
+        return null
+      }
+      return {
+        id,
+        merchant: `Transfer: ${fromAcc.name} → ${toAcc.name}`,
+        date: values.date,
+        type: 'debit',
+        classification: 'TRANSFER',
+        amount: values.amount,
+        fromAccountId: fromAcc.id,
+        toAccountId: toAcc.id,
+        description: values.description,
+      }
+    }
+
+    const accountExists = accounts.some((a) => a.id === values.accountId)
+    if (!values.accountId || !accountExists) {
+      setToast('Selected account no longer exists')
+      return null
+    }
+
+    if (values.classification === 'LOAN_RECEIVED') {
+      return {
+        id,
+        merchant: values.merchant,
+        date: values.date,
+        type: 'credit',
+        classification: 'LOAN_RECEIVED',
+        amount: values.amount,
+        accountId: values.accountId,
+        description: values.description,
+      }
+    }
+
+    const rawCategory = values.category ?? ''
+    const categoryId = LEGACY_CATEGORY_ID_MAP[rawCategory] ?? rawCategory
+    if (!categoryId.trim()) {
+      setToast('Choose a valid category')
+      return null
+    }
+
+    return {
+      id,
       merchant: values.merchant,
       category: categoryId,
       date: values.date,
-      type: values.type,
+      type: values.classification === 'INCOME' ? 'credit' : 'debit',
+      classification: values.classification,
       amount: values.amount,
       accountId: values.accountId,
       description: values.description,
     }
+  }
+
+  const onAddTransaction = (values: TransactionFormValues) => {
+    const tx = buildValidatedTransaction(nextTransactionId(transactions), values)
+    if (!tx) return
     const next = [tx, ...transactions]
     const saved = localStorageTransactionStorage.saveAll(next)
     setTransactions(next)
     setShowAdd(false)
     setToast(
       saved
-        ? `${values.merchant} added`
-        : `${values.merchant} added for this session (could not save locally)`,
+        ? `${tx.merchant} added`
+        : `${tx.merchant} added for this session (could not save locally)`,
+    )
+  }
+
+  const onUpdateTransaction = (id: string, values: TransactionFormValues) => {
+    const tx = buildValidatedTransaction(id, values)
+    if (!tx) return
+    const next = transactions.map((t) => (t.id === id ? tx : t))
+    const saved = localStorageTransactionStorage.saveAll(next)
+    setTransactions(next)
+    setToast(
+      saved
+        ? `${tx.merchant} updated`
+        : `${tx.merchant} updated for this session (could not save locally)`,
+    )
+  }
+
+  const onDeleteTransaction = (id: string) => {
+    const target = transactions.find((t) => t.id === id)
+    const next = transactions.filter((t) => t.id !== id)
+    const saved = localStorageTransactionStorage.saveAll(next)
+    setTransactions(next)
+    const label = target?.merchant ?? 'Transaction'
+    setToast(
+      saved
+        ? `${label} deleted`
+        : `${label} deleted for this session (could not save locally)`,
     )
   }
 
@@ -145,7 +221,11 @@ export function AppShell() {
   }
 
   const onDeleteAccount = (id: string) => {
-    if (transactions.some((tx) => tx.accountId === id)) {
+    if (
+      transactions.some(
+        (tx) => tx.accountId === id || tx.fromAccountId === id || tx.toAccountId === id,
+      )
+    ) {
       setToast('Cannot delete an account with linked transactions')
       return
     }
@@ -371,6 +451,8 @@ export function AppShell() {
           transactions={transactions}
           accounts={accounts}
           categories={categories}
+          onUpdateTransaction={onUpdateTransaction}
+          onDeleteTransaction={onDeleteTransaction}
         />
       )
     }

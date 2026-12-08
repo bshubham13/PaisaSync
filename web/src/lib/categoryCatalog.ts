@@ -98,10 +98,11 @@ export function findCategory(
  * Never throws or drops unknown legacy names.
  */
 export function resolveCategory(
-  idOrName: string,
+  idOrName: string | undefined,
   categories: readonly Category[] = BUILT_IN_CATEGORIES,
 ): ResolvedCategory {
-  const found = findCategory(idOrName, categories)
+  const raw = idOrName ?? ''
+  const found = raw ? findCategory(raw, categories) : undefined
   if (found) {
     return {
       id: found.id,
@@ -115,9 +116,9 @@ export function resolveCategory(
     }
   }
 
-  const fallbackName = idOrName.trim() || 'Other'
+  const fallbackName = raw.trim() || 'Other'
   return {
-    id: idOrName,
+    id: raw,
     name: fallbackName,
     type: null,
     isBuiltIn: false,

@@ -143,16 +143,20 @@ export const MONTHS: MonthBalance[] = [
 
 export type TransactionType = 'credit' | 'debit'
 
+export type TransactionClassification = 'EXPENSE' | 'INCOME' | 'TRANSFER' | 'LOAN_RECEIVED'
+
 export interface MockTransaction {
   id: string
   merchant: string
-  /** Category name; intended to line up with `categories` naming. */
-  category: string
+  /** Stable category ID; required for EXPENSE and INCOME, omitted for TRANSFER and LOAN_RECEIVED. */
+  category?: string
   /** ISO date, e.g. "2026-11-28". */
   date: string
-  /** Direction of money movement. */
+  /** Account-level direction for legacy compatibility. */
   type: TransactionType
-  /** Absolute amount in INR (sign is implied by `type`). */
+  /** Financial classification; defaults to EXPENSE (debit) or INCOME (credit) for legacy records. */
+  classification?: TransactionClassification
+  /** Absolute amount in INR (sign is implied by `type`/`classification`). */
   amount: number
   /**
    * Optional free-text note / raw description (bank SMS or CSV text). Kept out
@@ -160,8 +164,20 @@ export interface MockTransaction {
    * dashboard's recent list. Metadata intended for a future backend.
    */
   description?: string
-  /** Optional FK to an account (`ACCOUNTS[].id`); undefined for the dashboard rows. */
+  /** Linked account for EXPENSE, INCOME, and LOAN_RECEIVED. */
   accountId?: string
+  /** Source account for TRANSFER. */
+  fromAccountId?: string
+  /** Destination account for TRANSFER. */
+  toAccountId?: string
+}
+
+/** Resolves effective transaction classification, defaulting legacy records by direction. */
+export function resolveTransactionClassification(
+  tx: Pick<MockTransaction, 'type' | 'classification'>,
+): TransactionClassification {
+  if (tx.classification) return tx.classification
+  return tx.type === 'credit' ? 'INCOME' : 'EXPENSE'
 }
 
 /** The dashboard's 5 most recent transactions, newest first. Fictional. */
@@ -215,9 +231,10 @@ export function summarizeTransactions(
   let expensesPaise = 0
   for (const t of transactions) {
     if (t.date.slice(0, 7) !== monthKey) continue
+    const classification = resolveTransactionClassification(t)
     const paise = Math.round(t.amount * 100)
-    if (t.type === 'credit') incomePaise += paise
-    else if (t.type === 'debit') expensesPaise += paise
+    if (classification === 'INCOME') incomePaise += paise
+    else if (classification === 'EXPENSE') expensesPaise += paise
   }
   const income = incomePaise / 100
   const expenses = expensesPaise / 100

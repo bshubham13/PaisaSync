@@ -1,5 +1,5 @@
 import type { Budget, BudgetProgress, BudgetStatus, BudgetSummary } from '../features/budgets/types'
-import type { MockTransaction } from '../features/dashboard/mockData'
+import { resolveTransactionClassification, type MockTransaction } from '../features/dashboard/mockData'
 
 /**
  * Returns the next sequential `b-N` id (`b-1`, `b-2`, ...).
@@ -48,7 +48,8 @@ export function deriveBudgetProgress(
   const txCountByCategory = new Map<string, number>()
 
   for (const tx of transactions) {
-    if (tx.type !== 'debit') continue
+    if (resolveTransactionClassification(tx) !== 'EXPENSE') continue
+    if (!tx.category) continue
     if (tx.date.slice(0, 7) !== monthKey) continue
 
     const paise = Math.round(tx.amount * 100)
