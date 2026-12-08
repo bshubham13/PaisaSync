@@ -13,8 +13,8 @@ import { DashboardPage } from '../../features/dashboard/DashboardPage'
 import { TransactionsPage } from '../../features/transactions/TransactionsPage'
 import { TransactionForm, type TransactionFormValues } from '../../features/transactions/components/TransactionForm'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
-import { TRANSACTIONS } from '../../features/transactions/transactionsMock'
 import { nextTransactionId } from '../../lib/transactionIds'
+import { localStorageTransactionStorage } from '../../lib/transactionStorage'
 import type { MockTransaction } from '../../features/dashboard/mockData'
 import type { NavId } from '../../features/navigation/config'
 
@@ -59,9 +59,11 @@ export function AppShell() {
   const [active, setActive] = useState<NavId>('overview')
   const [navOpen, setNavOpen] = useState(false)
 
-  // Live transaction list — single source of truth for the Transactions page.
-  // Added rows are prepended here; the static TRANSACTIONS array is never mutated.
-  const [transactions, setTransactions] = useState<MockTransaction[]>(TRANSACTIONS)
+  // Live transaction list — single source of truth for Dashboard and Transactions.
+  // Restores persisted user transactions merged with static mock data.
+  const [transactions, setTransactions] = useState<MockTransaction[]>(() =>
+    localStorageTransactionStorage.loadAll(),
+  )
 
   // Add-transaction dialog + success toast.
   const [showAdd, setShowAdd] = useState(false)
@@ -92,9 +94,15 @@ export function AppShell() {
       accountId: values.accountId,
       description: values.description,
     }
-    setTransactions((prev) => [tx, ...prev])
+    const next = [tx, ...transactions]
+    const saved = localStorageTransactionStorage.saveAll(next)
+    setTransactions(next)
     setShowAdd(false)
-    setToast(`${values.merchant} added`)
+    setToast(
+      saved
+        ? `${values.merchant} added`
+        : `${values.merchant} added for this session (could not save locally)`,
+    )
   }
 
   function renderPage() {
