@@ -2,10 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { formatSignedINR, formatShortDate } from '../../../lib/format'
 import { categoryMeta } from '../../../lib/categoryMeta'
 import { useBreakpoint } from '../../../lib/useBreakpoint'
-import {
-  RECENT_TRANSACTIONS,
-  type MockTransaction,
-} from '../mockData'
+import type { MockTransaction } from '../mockData'
 
 function TransactionRow({ tx }: { tx: MockTransaction }) {
   const credit = tx.type === 'credit'
@@ -45,10 +42,24 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
   )
 }
 
-/** Phase 2C — the 5 most recent mock transactions (3 shown on narrow screens). */
-export function RecentTransactions({ onViewAll }: { onViewAll?: () => void }) {
+/**
+ * The 5 most recent transactions from the live ledger, newest first
+ * (3 shown on narrow screens). Dates are compared as ISO calendar keys so
+ * ordering is deterministic; equal dates break on descending id (mock ids and
+ * newly-added ids both increase with recency), matching AppShell's prepend.
+ */
+export function RecentTransactions({
+  transactions,
+  onViewAll,
+}: {
+  transactions: MockTransaction[]
+  onViewAll?: () => void
+}) {
   const isWide = useBreakpoint(640)
-  const visible = isWide ? RECENT_TRANSACTIONS : RECENT_TRANSACTIONS.slice(0, 3)
+  const sorted = [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
+  )
+  const visible = isWide ? sorted.slice(0, 5) : sorted.slice(0, 3)
 
   return (
     <div className="flex flex-col -m-1">

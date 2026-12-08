@@ -99,7 +99,7 @@ export function AppShell() {
 
   function renderPage() {
     if (active === 'overview') {
-      return <DashboardPage onNavigateTransactions={() => navigate('transactions')} />
+      return <DashboardPage transactions={transactions} onNavigateTransactions={() => navigate('transactions')} />
     }
     if (active === 'transactions') {
       return <TransactionsPage transactions={transactions} />

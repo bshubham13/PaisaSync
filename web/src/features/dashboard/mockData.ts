@@ -200,3 +200,26 @@ export const CURRENT_MONTH_INDEX = MONTHS.findIndex((m) => m.key === CURRENT)
 export function isCurrentMonth(month: MonthBalance): boolean {
   return month.key === CURRENT
 }
+
+/**
+ * Aggregate the live transaction ledger for a month key ("YYYY-MM").
+ * Sums in integer paise internally so decimal amounts accumulate with no
+ * floating-point drift; returns INR rupees with exact 2-decimal fidelity.
+ * A month with no transactions yields { income: 0, expenses: 0, savings: 0 }.
+ */
+export function summarizeTransactions(
+  transactions: MockTransaction[],
+  monthKey: string,
+): { income: number; expenses: number; savings: number } {
+  let incomePaise = 0
+  let expensesPaise = 0
+  for (const t of transactions) {
+    if (t.date.slice(0, 7) !== monthKey) continue
+    const paise = Math.round(t.amount * 100)
+    if (t.type === 'credit') incomePaise += paise
+    else if (t.type === 'debit') expensesPaise += paise
+  }
+  const income = incomePaise / 100
+  const expenses = expensesPaise / 100
+  return { income, expenses, savings: income - expenses }
+}

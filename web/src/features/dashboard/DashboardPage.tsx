@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, PiggyBank } from 'lucide-react'
-import { MONTHS, CURRENT_MONTH_INDEX } from './mockData'
+import { MONTHS, CURRENT_MONTH_INDEX, summarizeTransactions, type MockTransaction } from './mockData'
 import { PeriodSelector } from './components/PeriodSelector'
 import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
@@ -21,11 +21,20 @@ function greeting(): string {
  * Phase 2A — Dashboard head. Greeting + period navigation, the total-balance
  * hero, and the three income/expense/savings KPI cards. All figures are mock.
  */
-export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactions?: () => void }) {
+export function DashboardPage({
+  transactions,
+  onNavigateTransactions,
+}: {
+  transactions: MockTransaction[]
+  onNavigateTransactions?: () => void
+}) {
   const [index, setIndex] = useState(CURRENT_MONTH_INDEX)
   const [hidden, setHidden] = useState(false)
 
   const month = MONTHS[index]
+  // KPI figures come from the live transaction ledger for the selected month.
+  // Balance, trends and sparklines remain account/mock-derived (unchanged).
+  const summary = summarizeTransactions(transactions, month.key)
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -56,7 +65,7 @@ export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactio
         <div className="w-[82%] max-w-[19rem] shrink-0 snap-center sm:w-auto sm:max-w-none">
           <KpiCard
             label="Total income"
-            value={month.income}
+            value={summary.income}
             trend={month.trends.income}
             spark={month.spark.income}
             icon={ArrowDownToLine}
@@ -68,7 +77,7 @@ export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactio
         <div className="w-[82%] max-w-[19rem] shrink-0 snap-center sm:w-auto sm:max-w-none">
           <KpiCard
             label="Total expenses"
-            value={month.expenses}
+            value={summary.expenses}
             trend={month.trends.expenses}
             spark={month.spark.expenses}
             icon={ArrowUpFromLine}
@@ -80,7 +89,7 @@ export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactio
         <div className="w-[82%] max-w-[19rem] shrink-0 snap-center sm:w-auto sm:max-w-none">
           <KpiCard
             label="Net savings"
-            value={month.savings}
+            value={summary.savings}
             trend={month.trends.savings}
             spark={month.spark.savings}
             icon={PiggyBank}
@@ -105,7 +114,7 @@ export function DashboardPage({ onNavigateTransactions }: { onNavigateTransactio
             </h3>
             <p className="mt-0.5 text-sm text-muted">The latest activity across your accounts</p>
           </div>
-          <RecentTransactions onViewAll={onNavigateTransactions} />
+          <RecentTransactions transactions={transactions} onViewAll={onNavigateTransactions} />
         </section>
 
         {/* Accounts overview panel */}

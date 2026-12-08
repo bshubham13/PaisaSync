@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { ACCOUNTS, type TransactionType } from '../../dashboard/mockData'
 import { CATEGORY_META } from '../../../lib/categoryMeta'
-import { isoDayKey } from '../../../lib/format'
 
 /** Elements that can receive focus — used by the keyboard focus trap. */
 const FOCUSABLE =
@@ -30,7 +29,10 @@ const MAX_AMOUNT = 10_000_000
 
 function todayIso(): string {
   const now = new Date()
-  return isoDayKey(now.toISOString())
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 /** ISO string does not fall in the future (compared as calendar dates). */
