@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatINR, formatINRCompact } from '../../../lib/format'
-import { categoryMeta } from '../../../lib/categoryMeta'
+import { categoryIcon } from '../../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import { usePrefersReducedMotion } from '../../../lib/usePrefersReducedMotion'
 import { CATEGORY_COLORS } from '../../dashboard/components/chartTheme'
 import type { CategoryExpense } from '../../../lib/analytics'
+import type { Category } from '../../categories/types'
 
 interface CategoryAnalysisChartProps {
   categories: CategoryExpense[]
   totalExpenses: number
+  catalog?: readonly Category[]
 }
 
 interface SliceEntry extends CategoryExpense {
   color: string
+  displayName: string
 }
 
 function CategoryTooltip(props: { active?: boolean; payload?: { payload: SliceEntry }[] }) {
@@ -24,7 +28,7 @@ function CategoryTooltip(props: { active?: boolean; payload?: { payload: SliceEn
     <div className="rounded-xl border border-border bg-surface-2/95 p-3 shadow-xl shadow-black/30 backdrop-blur-sm">
       <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
         <span className="size-2 rounded-full" style={{ backgroundColor: entry.color }} aria-hidden="true" />
-        {entry.category}
+        {entry.displayName}
       </div>
       <p className="mt-1.5 text-lg font-semibold tabular-nums text-foreground">
         {formatINR(entry.amount)}
@@ -38,7 +42,11 @@ function CategoryTooltip(props: { active?: boolean; payload?: { payload: SliceEn
 }
 
 /** Category-wise debit expense donut + ranked breakdown list. */
-export function CategoryAnalysisChart({ categories, totalExpenses }: CategoryAnalysisChartProps) {
+export function CategoryAnalysisChart({
+  categories,
+  totalExpenses,
+  catalog = BUILT_IN_CATEGORIES,
+}: CategoryAnalysisChartProps) {
   const reduced = usePrefersReducedMotion()
   const [hovered, setHovered] = useState<number | null>(null)
 
@@ -47,8 +55,9 @@ export function CategoryAnalysisChart({ categories, totalExpenses }: CategoryAna
       categories.map((c, i) => ({
         ...c,
         color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
+        displayName: resolveCategory(c.category, catalog).name,
       })),
-    [categories],
+    [categories, catalog],
   )
 
   if (data.length === 0) {
@@ -67,7 +76,7 @@ export function CategoryAnalysisChart({ categories, totalExpenses }: CategoryAna
             <Pie
               data={data}
               dataKey="amount"
-              nameKey="category"
+              nameKey="displayName"
               innerRadius="68%"
               outerRadius="96%"
               paddingAngle={2}
@@ -104,8 +113,8 @@ export function CategoryAnalysisChart({ categories, totalExpenses }: CategoryAna
 
       <ul className="flex flex-col gap-1.5">
         {data.map((d, i) => {
-          const meta = categoryMeta(d.category)
-          const Icon = meta.icon
+          const resolved = resolveCategory(d.category, catalog)
+          const Icon = categoryIcon(resolved.iconKey)
           const isActive = hovered === i
           return (
             <li
@@ -119,7 +128,7 @@ export function CategoryAnalysisChart({ categories, totalExpenses }: CategoryAna
               <span className="flex min-w-0 items-center gap-2.5">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: d.color }} aria-hidden="true" />
                 <Icon className="size-3.5 shrink-0 text-faint" aria-hidden="true" />
-                <span className="truncate text-foreground">{d.category}</span>
+                <span className="truncate text-foreground">{d.displayName}</span>
               </span>
               <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
                 <span className="text-xs text-faint">{d.percent.toFixed(1)}%</span>

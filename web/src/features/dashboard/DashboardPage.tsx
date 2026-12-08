@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, PiggyBank } from 'lucide-react'
 import { MONTHS, CURRENT_MONTH_INDEX, summarizeTransactions, type MockTransaction } from './mockData'
 import { sumAccountBalances } from '../../lib/accountBalance'
+import { BUILT_IN_CATEGORIES } from '../../lib/categoryCatalog'
 import type { AccountWithBalance } from '../accounts/types'
 import type { Budget } from '../budgets/types'
+import type { Category } from '../categories/types'
 import { PeriodSelector } from './components/PeriodSelector'
 import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
@@ -29,6 +31,7 @@ export function DashboardPage({
   transactions,
   accounts,
   budgets,
+  categories = BUILT_IN_CATEGORIES,
   onNavigateTransactions,
   onNavigateAccounts,
   onNavigateBudgets,
@@ -36,6 +39,7 @@ export function DashboardPage({
   transactions: MockTransaction[]
   accounts: AccountWithBalance[]
   budgets: Budget[]
+  categories?: readonly Category[]
   onNavigateTransactions?: () => void
   onNavigateAccounts?: () => void
   onNavigateBudgets?: () => void
@@ -133,7 +137,11 @@ export function DashboardPage({
             </h3>
             <p className="mt-0.5 text-sm text-muted">The latest activity across your accounts</p>
           </div>
-          <RecentTransactions transactions={transactions} onViewAll={onNavigateTransactions} />
+          <RecentTransactions
+            transactions={transactions}
+            categories={categories}
+            onViewAll={onNavigateTransactions}
+          />
         </section>
 
         {/* Accounts overview panel */}
@@ -163,6 +171,7 @@ export function DashboardPage({
         <BudgetsOverview
           budgets={budgets}
           transactions={transactions}
+          categories={categories}
           monthKey={month.key}
           monthLabel={`${month.month} ${month.year}`}
           onViewBudgets={onNavigateBudgets}

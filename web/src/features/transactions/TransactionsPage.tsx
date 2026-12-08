@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../lib/categoryCatalog'
 import type { MockTransaction } from '../dashboard/mockData'
 import type { Account } from '../accounts/types'
+import type { Category } from '../categories/types'
 import { TransactionFilters, type FilterId } from './components/TransactionFilters'
 import { SummaryMetrics } from './components/SummaryMetrics'
 import { TransactionList } from './components/TransactionList'
@@ -11,11 +13,14 @@ import { EmptyState } from './components/EmptyState'
 export function TransactionsPage({
   transactions,
   accounts,
+  categories = BUILT_IN_CATEGORIES,
 }: {
   /** Live transaction list (single source of truth, owned by AppShell). */
   transactions: MockTransaction[]
   /** Live account list (single source of truth, owned by AppShell). */
   accounts: Account[]
+  /** Live category catalog (built-in + custom, owned by AppShell). */
+  categories?: readonly Category[]
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
@@ -28,14 +33,15 @@ export function TransactionsPage({
       if (filter === 'income' && tx.type !== 'credit') return false
       if (filter === 'expense' && tx.type !== 'debit') return false
       if (q) {
-        const haystack = `${tx.merchant} ${tx.category} ${tx.description ?? ''}`.toLowerCase()
+        const categoryName = resolveCategory(tx.category, categories).name
+        const haystack = `${tx.merchant} ${categoryName} ${tx.description ?? ''}`.toLowerCase()
         if (!haystack.includes(q)) return false
       }
       return true
     })
       .slice()
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
-  }, [filter, query, transactions])
+  }, [categories, filter, query, transactions])
 
   let incomePaise = 0
   let expensesPaise = 0
@@ -70,11 +76,16 @@ export function TransactionsPage({
       {visible.length === 0 ? (
         <EmptyState onClear={clearFilters} />
       ) : (
-        <TransactionList transactions={visible} onSelect={setSelectedId} />
+        <TransactionList transactions={visible} categories={categories} onSelect={setSelectedId} />
       )}
 
       {selected && (
-        <TransactionDetails tx={selected} accounts={accounts} onClose={() => setSelectedId(null)} />
+        <TransactionDetails
+          tx={selected}
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setSelectedId(null)}
+        />
       )}
     </div>
   )

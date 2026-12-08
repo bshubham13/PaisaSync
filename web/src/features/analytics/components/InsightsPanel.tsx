@@ -1,13 +1,19 @@
 import { Award, Calendar, Flame, TrendingUp } from 'lucide-react'
 import { formatINR, formatPercent, formatShortDate, formatSignedINR } from '../../../lib/format'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import type { AnalyticsInsights } from '../../../lib/analytics'
+import type { Category } from '../../categories/types'
 
 interface InsightsPanelProps {
   insights: AnalyticsInsights
+  categories?: readonly Category[]
 }
 
 /** Deterministic financial insights derived from live transactions. */
-export function InsightsPanel({ insights }: InsightsPanelProps) {
+export function InsightsPanel({
+  insights,
+  categories = BUILT_IN_CATEGORIES,
+}: InsightsPanelProps) {
   const { topCategory, largestExpense, averageDailySpend, activeSpendingDays, monthOverMonth } =
     insights
 
@@ -23,7 +29,7 @@ export function InsightsPanel({ insights }: InsightsPanelProps) {
         {topCategory ? (
           <>
             <p className="mt-3 truncate font-display text-lg font-medium text-foreground">
-              {topCategory.category}
+              {resolveCategory(topCategory.category, categories).name}
             </p>
             <p className="mt-1 text-xs tabular-nums text-muted">
               {formatINR(topCategory.amount)} · {topCategory.percent.toFixed(1)}% of spend

@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
-import { CATEGORY_META } from '../../../lib/categoryMeta'
+import {
+  BUILT_IN_CATEGORIES,
+  getSelectableCategories,
+  LEGACY_CATEGORY_ID_MAP,
+  resolveCategory,
+} from '../../../lib/categoryCatalog'
+import type { Category } from '../../categories/types'
 import type { Budget } from '../types'
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-export const BUDGET_EXPENSE_CATEGORIES = Object.keys(CATEGORY_META).filter((c) => c !== 'Income')
 const MONTH_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 const MAX_LIMIT = 100_000_000
 
@@ -20,6 +25,7 @@ interface BudgetFormProps {
   initial?: Budget
   defaultMonth: string
   existingBudgets: Budget[]
+  categories?: readonly Category[]
   onClose: () => void
   onSubmit: (values: BudgetFormValues) => void
 }
@@ -38,6 +44,7 @@ export function BudgetForm({
   initial,
   defaultMonth,
   existingBudgets,
+  categories: catalog = BUILT_IN_CATEGORIES,
   onClose,
   onSubmit,
 }: BudgetFormProps) {
@@ -45,8 +52,24 @@ export function BudgetForm({
   const limitRef = useRef<HTMLInputElement>(null)
   const isEdit = !!initial
 
+  const selectableOptions = useMemo(() => {
+    const active = getSelectableCategories(catalog, 'expense').map((c) => ({
+      id: c.id,
+      label: c.name,
+    }))
+    if (!initial) return active
+    if (active.some((c) => c.id === initial.category)) return active
+
+    // Preserve historical archived or unknown legacy category when editing an existing budget.
+    const resolved = resolveCategory(initial.category, catalog)
+    const label = resolved.isArchived ? `${resolved.name} (Archived)` : resolved.name
+    return [{ id: initial.category, label }, ...active]
+  }, [catalog, initial])
+
   const [month, setMonth] = useState(initial?.month ?? defaultMonth)
-  const [category, setCategory] = useState(initial?.category ?? BUDGET_EXPENSE_CATEGORIES[0] ?? '')
+  const [category, setCategory] = useState(
+    () => initial?.category ?? selectableOptions[0]?.id ?? '',
+  )
   const [limit, setLimit] = useState(initial !== undefined ? String(initial.limit) : '')
   const [errors, setErrors] = useState<Errors>({})
 
@@ -111,14 +134,15 @@ export function BudgetForm({
       next.month = 'Choose a valid month (YYYY-MM)'
     }
 
-    if (!BUDGET_EXPENSE_CATEGORIES.includes(category)) {
+    if (!selectableOptions.some((c) => c.id === category)) {
       next.category = 'Choose an expense category'
     } else if (MONTH_KEY_RE.test(trimmedMonth)) {
+      const targetId = LEGACY_CATEGORY_ID_MAP[category] ?? category
       const duplicate = existingBudgets.some(
         (b) =>
           b.id !== initial?.id &&
           b.month === trimmedMonth &&
-          b.category.toLowerCase() === category.toLowerCase(),
+          (LEGACY_CATEGORY_ID_MAP[b.category] ?? b.category).toLowerCase() === targetId.toLowerCase(),
       )
       if (duplicate) {
         next.category = 'A budget for this category and month already exists'
@@ -225,11 +249,15 @@ export function BudgetForm({
                 aria-describedby={errors.category ? 'budget-category-error' : undefined}
                 className={`${inputCls} ${errors.category ? 'border-neg' : ''}`}
               >
-                {BUDGET_EXPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
+                {selectableOptions.length === 0 ? (
+                  <option value="">No expense categories available</option>
+                ) : (
+                  selectableOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))
+                )}
               </select>
               {errors.category && (
                 <p id="budget-category-error" role="alert" className="mt-1.5 text-xs font-medium text-neg">

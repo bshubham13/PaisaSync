@@ -1,18 +1,26 @@
 import { ArrowUpRight } from 'lucide-react'
 import { formatSignedINR, formatShortDate } from '../../../lib/format'
-import { categoryMeta } from '../../../lib/categoryMeta'
+import { categoryIcon } from '../../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import { useBreakpoint } from '../../../lib/useBreakpoint'
+import type { Category } from '../../categories/types'
 import type { MockTransaction } from '../mockData'
 
-function TransactionRow({ tx }: { tx: MockTransaction }) {
+function TransactionRow({
+  tx,
+  categories,
+}: {
+  tx: MockTransaction
+  categories: readonly Category[]
+}) {
   const credit = tx.type === 'credit'
-  const meta = categoryMeta(tx.category)
-  const Icon = meta.icon
+  const resolved = resolveCategory(tx.category, categories)
+  const Icon = categoryIcon(resolved.iconKey)
 
   return (
     <li className="flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-2 sm:px-2.5">
       <span
-        className={`grid size-9 shrink-0 place-items-center rounded-xl ${meta.accentClass}`}
+        className={`grid size-9 shrink-0 place-items-center rounded-xl ${resolved.accentClass}`}
         aria-hidden="true"
       >
         <Icon className="size-4" />
@@ -21,7 +29,7 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{tx.merchant}</span>
         <span className="text-xs text-faint">
-          {tx.category} · {formatShortDate(tx.date)}
+          {resolved.name} · {formatShortDate(tx.date)}
         </span>
       </span>
 
@@ -50,9 +58,11 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
  */
 export function RecentTransactions({
   transactions,
+  categories = BUILT_IN_CATEGORIES,
   onViewAll,
 }: {
   transactions: MockTransaction[]
+  categories?: readonly Category[]
   onViewAll?: () => void
 }) {
   const isWide = useBreakpoint(640)
@@ -65,7 +75,7 @@ export function RecentTransactions({
     <div className="flex flex-col -m-1">
       <ul className="flex flex-col">
         {visible.map((tx) => (
-          <TransactionRow key={tx.id} tx={tx} />
+          <TransactionRow key={tx.id} tx={tx} categories={categories} />
         ))}
       </ul>
 

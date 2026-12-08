@@ -7,6 +7,7 @@ const FOCUSABLE =
 
 interface DeleteBudgetDialogProps {
   budget: BudgetProgress
+  categoryName?: string
   monthLabel: string
   onClose: () => void
   onConfirm: (id: string) => void
@@ -15,6 +16,7 @@ interface DeleteBudgetDialogProps {
 /** Accessible confirmation dialog for deleting a monthly category budget. */
 export function DeleteBudgetDialog({
   budget,
+  categoryName,
   monthLabel,
   onClose,
   onConfirm,
@@ -107,7 +109,7 @@ export function DeleteBudgetDialog({
           </header>
 
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            Remove the <span className="font-medium text-foreground">{budget.category}</span> budget for{' '}
+            Remove the <span className="font-medium text-foreground">{categoryName ?? budget.category}</span> budget for{' '}
             <span className="font-medium text-foreground">{monthLabel}</span>? Your transactions will remain
             untouched.
           </p>

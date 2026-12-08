@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import type { TransactionType } from '../../dashboard/mockData'
 import type { Account } from '../../accounts/types'
-import { CATEGORY_META } from '../../../lib/categoryMeta'
+import type { Category } from '../../categories/types'
+import { BUILT_IN_CATEGORIES, getSelectableCategories } from '../../../lib/categoryCatalog'
 
 /** Elements that can receive focus — used by the keyboard focus trap. */
 const FOCUSABLE =
@@ -21,12 +22,11 @@ export interface TransactionFormValues {
 
 interface TransactionFormProps {
   accounts: Account[]
+  categories?: readonly Category[]
   onClose: () => void
   onSubmit: (values: TransactionFormValues) => void
 }
 
-const EXPENSE_CATEGORIES = Object.keys(CATEGORY_META).filter((c) => c !== 'Income')
-const INCOME_CATEGORIES = ['Income']
 const MAX_AMOUNT = 10_000_000
 
 function todayIso(): string {
@@ -57,14 +57,21 @@ const labelCls = 'mb-1.5 block text-xs font-medium uppercase tracking-wider text
  * dialog pattern: scroll lock (with scrollbar compensation, no layout shift),
  * focus capture/restore, Tab trap, Escape/backdrop/X close.
  */
-export function TransactionForm({ accounts, onClose, onSubmit }: TransactionFormProps) {
+export function TransactionForm({
+  accounts,
+  categories: catalog = BUILT_IN_CATEGORIES,
+  onClose,
+  onSubmit,
+}: TransactionFormProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
 
   const [type, setType] = useState<TransactionType>('debit')
   const [amount, setAmount] = useState('')
   const [merchant, setMerchant] = useState('')
-  const [category, setCategory] = useState('Food & Dining')
+  const [category, setCategory] = useState(
+    () => getSelectableCategories(catalog, 'expense')[0]?.id ?? '',
+  )
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '')
   const [date, setDate] = useState(todayIso())
   const [description, setDescription] = useState('')
@@ -125,13 +132,14 @@ export function TransactionForm({ accounts, onClose, onSubmit }: TransactionForm
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [onClose])
 
-  // Switching Income/Expense resets the category to that type's default and
+  // Switching Income/Expense resets the category to that type's first active category and
   // clears any stale category error.
-  const categories = type === 'credit' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
+  const categories = getSelectableCategories(catalog, type === 'credit' ? 'income' : 'expense')
 
   function changeType(next: TransactionType) {
     setType(next)
-    setCategory(next === 'credit' ? 'Income' : 'Food & Dining')
+    const nextList = getSelectableCategories(catalog, next === 'credit' ? 'income' : 'expense')
+    setCategory(nextList[0]?.id ?? '')
     if (errors.category) setErrors((e) => ({ ...e, category: undefined }))
   }
 
@@ -150,7 +158,7 @@ export function TransactionForm({ accounts, onClose, onSubmit }: TransactionForm
     if (!merchant.trim()) next.merchant = 'Enter a merchant or title'
     else if (merchant.trim().length > 60) next.merchant = 'Merchant must be 60 characters or fewer'
 
-    if (!categories.includes(category)) next.category = 'Choose a category'
+    if (!categories.some((c) => c.id === category)) next.category = 'Choose a category'
 
     if (accounts.length === 0) next.accountId = 'No accounts available'
     else if (!accountId || !accounts.some((a) => a.id === accountId)) next.accountId = 'Choose an account'
@@ -323,6 +331,7 @@ export function TransactionForm({ accounts, onClose, onSubmit }: TransactionForm
                   id="category"
                   name="category"
                   value={category}
+                  disabled={categories.length === 0}
                   onChange={(e) => {
                     setCategory(e.target.value)
                     if (errors.category) setErrors((s) => ({ ...s, category: undefined }))
@@ -331,11 +340,15 @@ export function TransactionForm({ accounts, onClose, onSubmit }: TransactionForm
                   aria-describedby={errors.category ? 'category-error' : undefined}
                   className={`${inputCls} ${errors.category ? 'border-neg' : ''}`}
                 >
-                  {categories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
+                  {categories.length === 0 ? (
+                    <option value="">No categories available</option>
+                  ) : (
+                    categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))
+                  )}
                 </select>
                 {errors.category && (
                   <p id="category-error" role="alert" className="mt-1.5 text-xs font-medium text-neg">

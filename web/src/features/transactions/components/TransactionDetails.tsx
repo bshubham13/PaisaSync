@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react'
-import { categoryMeta } from '../../../lib/categoryMeta'
+import { categoryIcon } from '../../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import { formatFullDate, formatSignedINR } from '../../../lib/format'
 import type { MockTransaction } from '../../dashboard/mockData'
 import type { Account } from '../../accounts/types'
+import type { Category } from '../../categories/types'
 
 interface TransactionDetailsProps {
   tx: MockTransaction
   accounts: Account[]
+  categories?: readonly Category[]
   onClose: () => void
 }
 
@@ -21,13 +24,18 @@ const FOCUSABLE =
  * locks background scroll (with scrollbar compensation, so no layout shift),
  * captures and restores focus, traps Tab inside, and closes on Escape/backdrop.
  */
-export function TransactionDetails({ tx, accounts, onClose }: TransactionDetailsProps) {
+export function TransactionDetails({
+  tx,
+  accounts,
+  categories = BUILT_IN_CATEGORIES,
+  onClose,
+}: TransactionDetailsProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
   const credit = tx.type === 'credit'
-  const meta = categoryMeta(tx.category)
-  const Icon = meta.icon
+  const resolved = resolveCategory(tx.category, categories)
+  const Icon = categoryIcon(resolved.iconKey)
 
   // Resolve account name from the live accounts list.
   const accountName = accounts.find((a) => a.id === tx.accountId)?.name ?? 'Unknown account'
@@ -91,7 +99,10 @@ export function TransactionDetails({ tx, accounts, onClose }: TransactionDetails
 
   const metaRows: { label: string; value: string }[] = [
     { label: 'Type', value: credit ? 'Income' : 'Expense' },
-    { label: 'Category', value: tx.category },
+    {
+      label: 'Category',
+      value: resolved.isArchived ? `${resolved.name} (Archived)` : resolved.name,
+    },
     { label: 'Date', value: formatFullDate(tx.date) },
     { label: 'Account', value: accountName },
   ]
@@ -118,7 +129,7 @@ export function TransactionDetails({ tx, accounts, onClose }: TransactionDetails
           <header className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <span
-                className={`grid size-11 shrink-0 place-items-center rounded-xl ${meta.accentClass}`}
+                className={`grid size-11 shrink-0 place-items-center rounded-xl ${resolved.accentClass}`}
                 aria-hidden="true"
               >
                 <Icon className="size-5" />

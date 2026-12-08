@@ -11,6 +11,8 @@ import {
   getAvailableMonths,
   type AnalyticsTimeframe,
 } from '../../lib/analytics'
+import { BUILT_IN_CATEGORIES } from '../../lib/categoryCatalog'
+import type { Category } from '../categories/types'
 import type { MockTransaction } from '../dashboard/mockData'
 import { CategoryAnalysisChart } from './components/CategoryAnalysisChart'
 import { MonthlyComparisonChart } from './components/MonthlyComparisonChart'
@@ -34,10 +36,14 @@ function formatMonthOption(monthKey: string): string {
 
 interface AnalyticsPageProps {
   transactions: MockTransaction[]
+  categories?: readonly Category[]
 }
 
 /** Phase 7 — Financial Analytics powered by live AppShell transactions. */
-export function AnalyticsPage({ transactions }: AnalyticsPageProps) {
+export function AnalyticsPage({
+  transactions,
+  categories: catalog = BUILT_IN_CATEGORIES,
+}: AnalyticsPageProps) {
   const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>('all')
 
   const availableMonths = useMemo(() => getAvailableMonths(transactions), [transactions])
@@ -218,7 +224,11 @@ export function AnalyticsPage({ transactions }: AnalyticsPageProps) {
           </h3>
           <p className="mt-0.5 text-sm text-muted">Debit expenses grouped by category</p>
         </div>
-        <CategoryAnalysisChart categories={categories} totalExpenses={overview.expenses} />
+        <CategoryAnalysisChart
+          categories={categories}
+          totalExpenses={overview.expenses}
+          catalog={catalog}
+        />
       </section>
 
       {/* Deterministic insights */}
@@ -229,7 +239,7 @@ export function AnalyticsPage({ transactions }: AnalyticsPageProps) {
           </h3>
           <p className="mt-0.5 text-sm text-muted">Derived directly from your transactions</p>
         </div>
-        <InsightsPanel insights={insights} />
+        <InsightsPanel insights={insights} categories={catalog} />
       </section>
     </div>
   )

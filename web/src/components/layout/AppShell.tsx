@@ -1,12 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  ArrowLeftRight,
-  Wallet,
-  PiggyBank,
-  TrendingUp,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
@@ -15,17 +7,23 @@ import { TransactionForm, type TransactionFormValues } from '../../features/tran
 import { AccountsPage } from '../../features/accounts/AccountsPage'
 import type { AccountFormValues } from '../../features/accounts/components/AccountForm'
 import { BudgetsPage } from '../../features/budgets/BudgetsPage'
-import { BUDGET_EXPENSE_CATEGORIES, type BudgetFormValues } from '../../features/budgets/components/BudgetForm'
+import type { BudgetFormValues } from '../../features/budgets/components/BudgetForm'
 import { AnalyticsPage } from '../../features/analytics/AnalyticsPage'
-import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
+import { SettingsPage } from '../../features/settings/SettingsPage'
+import type { CategoryFormValues } from '../../features/settings/components/CategoryForm'
 import { nextTransactionId } from '../../lib/transactionIds'
 import { localStorageTransactionStorage } from '../../lib/transactionStorage'
 import { localStorageAccountStorage } from '../../lib/accountStorage'
 import { deriveAccountBalances, nextAccountId } from '../../lib/accountBalance'
 import { localStorageBudgetStorage } from '../../lib/budgetStorage'
 import { nextBudgetId } from '../../lib/budgetProgress'
+import { localStorageCategoryStorage, mergeCategories } from '../../lib/categoryStorage'
+import { isCategoryInUse, nextCustomCategoryId, validateCategoryName } from '../../lib/categoryLifecycle'
+import { findCategory, LEGACY_CATEGORY_ID_MAP, resolveCategory } from '../../lib/categoryCatalog'
+import { migrateLegacyCategoryData } from '../../lib/categoryMigration'
 import type { Account } from '../../features/accounts/types'
 import type { Budget } from '../../features/budgets/types'
+import type { Category } from '../../features/categories/types'
 import type { MockTransaction } from '../../features/dashboard/mockData'
 import type { NavId } from '../../features/navigation/config'
 
@@ -40,35 +38,15 @@ const PAGE_META: Record<NavId, PageMeta> = {
   accounts: { title: 'Accounts', subtitle: 'Where your money lives' },
   budgets: { title: 'Budgets', subtitle: 'Plan and stay on track' },
   analytics: { title: 'Analytics', subtitle: 'Spending trends and insights' },
-  settings: { title: 'Settings', subtitle: 'Preferences and profile' },
-}
-
-const PLACEHOLDER_ICONS: Record<NavId, LucideIcon> = {
-  overview: Wallet,
-  transactions: ArrowLeftRight,
-  accounts: Wallet,
-  budgets: PiggyBank,
-  analytics: TrendingUp,
-  settings: Settings,
-}
-
-const PLACEHOLDER_DESC: Record<NavId, string> = {
-  overview: '',
-  transactions:
-    'Record and manage every movement of money. Transactions will be built in a dedicated phase.',
-  accounts:
-    'Track balances across bank accounts, cards and wallets. Accounts will be built in a dedicated phase.',
-  budgets:
-    'Set monthly limits and keep spending in check. Budgets will be built in a dedicated phase.',
-  analytics:
-    'Understand where your money goes with clear charts. Analytics will be built in a dedicated phase.',
-  settings:
-    'Manage preferences, currency and profile. Settings will be available soon.',
+  settings: { title: 'Settings', subtitle: 'Preferences and category management' },
 }
 
 export function AppShell() {
   const [active, setActive] = useState<NavId>('overview')
   const [navOpen, setNavOpen] = useState(false)
+
+  // Run recoverable legacy category migration once before loading persisted stores.
+  useState(() => migrateLegacyCategoryData())
 
   // Live transaction list — single source of truth for Dashboard and Transactions.
   // Restores persisted user transactions merged with static mock data.
@@ -85,6 +63,12 @@ export function AppShell() {
 
   // Live monthly budgets list — single source of truth owned by AppShell.
   const [budgets, setBudgets] = useState<Budget[]>(() => localStorageBudgetStorage.loadAll())
+
+  // Live category catalog (built-in + persisted custom categories).
+  const [customCategories, setCustomCategories] = useState<Category[]>(() =>
+    localStorageCategoryStorage.loadCustom(),
+  )
+  const categories = useMemo(() => mergeCategories(customCategories), [customCategories])
 
   // Add-transaction dialog + success toast.
   const [showAdd, setShowAdd] = useState(false)
@@ -105,10 +89,12 @@ export function AppShell() {
   }
 
   const onAddTransaction = (values: TransactionFormValues) => {
+    // Stage 3 compatibility adapter: normalize known legacy form labels to stable IDs.
+    const categoryId = LEGACY_CATEGORY_ID_MAP[values.category] ?? values.category
     const tx: MockTransaction = {
       id: nextTransactionId(transactions),
       merchant: values.merchant,
-      category: values.category,
+      category: categoryId,
       date: values.date,
       type: values.type,
       amount: values.amount,
@@ -176,11 +162,14 @@ export function AppShell() {
   }
 
   const onAddBudget = (values: BudgetFormValues) => {
-    if (!BUDGET_EXPENSE_CATEGORIES.includes(values.category) || !Number.isFinite(values.limit) || values.limit <= 0) {
+    // Stage 3 compatibility adapter: normalize known legacy form labels to stable IDs.
+    const categoryId = LEGACY_CATEGORY_ID_MAP[values.category] ?? values.category
+    const matchedCategory = findCategory(categoryId, categories)
+    if (!matchedCategory || matchedCategory.type !== 'expense' || !Number.isFinite(values.limit) || values.limit <= 0) {
       return
     }
     const duplicate = budgets.some(
-      (b) => b.month === values.month && b.category.toLowerCase() === values.category.toLowerCase(),
+      (b) => b.month === values.month && b.category.toLowerCase() === matchedCategory.id.toLowerCase(),
     )
     if (duplicate) {
       setToast('A budget for this category and month already exists')
@@ -189,7 +178,7 @@ export function AppShell() {
     const budget: Budget = {
       id: nextBudgetId(budgets),
       month: values.month,
-      category: values.category,
+      category: matchedCategory.id,
       limit: values.limit,
     }
     const next = [...budgets, budget]
@@ -197,20 +186,43 @@ export function AppShell() {
     setBudgets(next)
     setToast(
       saved
-        ? `${values.category} budget added`
-        : `${values.category} budget added for this session (could not save locally)`,
+        ? `${matchedCategory.name} budget added`
+        : `${matchedCategory.name} budget added for this session (could not save locally)`,
     )
   }
 
   const onUpdateBudget = (id: string, values: BudgetFormValues) => {
-    if (!BUDGET_EXPENSE_CATEGORIES.includes(values.category) || !Number.isFinite(values.limit) || values.limit <= 0) {
+    const existingBudget = budgets.find((b) => b.id === id)
+    if (!existingBudget) return
+
+    const categoryId = LEGACY_CATEGORY_ID_MAP[values.category] ?? values.category
+    const matchedCategory = findCategory(categoryId, categories)
+
+    // Allow preserving an existing budget's unchanged unknown legacy category string,
+    // while still rejecting any newly introduced unknown or non-expense category.
+    const isPreservedUnknown =
+      !matchedCategory &&
+      values.category.trim().length > 0 &&
+      values.category === existingBudget.category
+
+    if (
+      ((!matchedCategory || matchedCategory.type !== 'expense') && !isPreservedUnknown) ||
+      !Number.isFinite(values.limit) ||
+      values.limit <= 0
+    ) {
       return
     }
+
+    const resolvedCategoryId = matchedCategory ? matchedCategory.id : existingBudget.category
+    const displayCategoryName = matchedCategory
+      ? matchedCategory.name
+      : resolveCategory(existingBudget.category, categories).name
+
     const duplicate = budgets.some(
       (b) =>
         b.id !== id &&
         b.month === values.month &&
-        b.category.toLowerCase() === values.category.toLowerCase(),
+        b.category.toLowerCase() === resolvedCategoryId.toLowerCase(),
     )
     if (duplicate) {
       setToast('A budget for this category and month already exists')
@@ -218,15 +230,15 @@ export function AppShell() {
     }
     const next = budgets.map((b) =>
       b.id === id
-        ? { ...b, month: values.month, category: values.category, limit: values.limit }
+        ? { ...b, month: values.month, category: resolvedCategoryId, limit: values.limit }
         : b,
     )
     const saved = localStorageBudgetStorage.saveAll(next)
     setBudgets(next)
     setToast(
       saved
-        ? `${values.category} budget updated`
-        : `${values.category} budget updated for this session (could not save locally)`,
+        ? `${displayCategoryName} budget updated`
+        : `${displayCategoryName} budget updated for this session (could not save locally)`,
     )
   }
 
@@ -235,11 +247,107 @@ export function AppShell() {
     const next = budgets.filter((b) => b.id !== id)
     const saved = localStorageBudgetStorage.saveAll(next)
     setBudgets(next)
-    const label = target ? `${target.category} budget` : 'Budget'
+    const label = target ? `${resolveCategory(target.category, categories).name} budget` : 'Budget'
     setToast(
       saved
         ? `${label} deleted`
         : `${label} deleted for this session (could not save locally)`,
+    )
+  }
+
+  const onAddCategory = (values: CategoryFormValues) => {
+    const err = validateCategoryName(values.name, values.type, categories)
+    if (err) {
+      setToast(err)
+      return
+    }
+    const category: Category = {
+      id: nextCustomCategoryId(categories),
+      name: values.name.trim(),
+      type: values.type,
+      isBuiltIn: false,
+      isArchived: false,
+      iconKey: values.type === 'income' ? 'circle_dollar' : 'banknote',
+      accentClass: values.type === 'income' ? 'bg-pos/10 text-pos' : 'bg-accent/10 text-accent',
+    }
+    const nextCustom = [...customCategories, category]
+    const saved = localStorageCategoryStorage.saveCustom(nextCustom)
+    setCustomCategories(nextCustom)
+    setToast(
+      saved
+        ? `${category.name} category added`
+        : `${category.name} added for this session (could not save locally)`,
+    )
+  }
+
+  const onRenameCategory = (id: string, name: string) => {
+    const target = customCategories.find((c) => c.id === id && !c.isBuiltIn)
+    if (!target) {
+      setToast('Built-in categories cannot be renamed')
+      return
+    }
+    const err = validateCategoryName(name, target.type, categories, id)
+    if (err) {
+      setToast(err)
+      return
+    }
+    const trimmed = name.trim()
+    const nextCustom = customCategories.map((c) => (c.id === id ? { ...c, name: trimmed } : c))
+    const saved = localStorageCategoryStorage.saveCustom(nextCustom)
+    setCustomCategories(nextCustom)
+    setToast(
+      saved
+        ? `${trimmed} updated`
+        : `${trimmed} updated for this session (could not save locally)`,
+    )
+  }
+
+  const onArchiveCategory = (id: string) => {
+    const target = customCategories.find((c) => c.id === id && !c.isBuiltIn)
+    if (!target) {
+      setToast('Built-in categories cannot be archived')
+      return
+    }
+    const nextCustom = customCategories.map((c) => (c.id === id ? { ...c, isArchived: true } : c))
+    const saved = localStorageCategoryStorage.saveCustom(nextCustom)
+    setCustomCategories(nextCustom)
+    setToast(
+      saved
+        ? `${target.name} archived`
+        : `${target.name} archived for this session (could not save locally)`,
+    )
+  }
+
+  const onRestoreCategory = (id: string) => {
+    const target = customCategories.find((c) => c.id === id && !c.isBuiltIn)
+    if (!target) return
+    const nextCustom = customCategories.map((c) => (c.id === id ? { ...c, isArchived: false } : c))
+    const saved = localStorageCategoryStorage.saveCustom(nextCustom)
+    setCustomCategories(nextCustom)
+    setToast(
+      saved
+        ? `${target.name} restored`
+        : `${target.name} restored for this session (could not save locally)`,
+    )
+  }
+
+  const onDeleteCategory = (id: string) => {
+    const target = customCategories.find((c) => c.id === id && !c.isBuiltIn)
+    if (!target) {
+      setToast('Built-in categories cannot be deleted')
+      return
+    }
+    if (isCategoryInUse(id, transactions, budgets)) {
+      setToast('Used categories cannot be deleted — archive instead')
+      return
+    }
+    const nextCustom = customCategories.filter((c) => c.id !== id)
+    const saved = localStorageCategoryStorage.saveCustom(nextCustom)
+    setCustomCategories(nextCustom)
+    setToast(
+      saved
+        ? `${target.name} deleted`
+        : `${target.name} deleted for this session (could not save locally)`,
     )
   }
 
@@ -250,6 +358,7 @@ export function AppShell() {
           transactions={transactions}
           accounts={accountsWithBalances}
           budgets={budgets}
+          categories={categories}
           onNavigateTransactions={() => navigate('transactions')}
           onNavigateAccounts={() => navigate('accounts')}
           onNavigateBudgets={() => navigate('budgets')}
@@ -257,7 +366,13 @@ export function AppShell() {
       )
     }
     if (active === 'transactions') {
-      return <TransactionsPage transactions={transactions} accounts={accounts} />
+      return (
+        <TransactionsPage
+          transactions={transactions}
+          accounts={accounts}
+          categories={categories}
+        />
+      )
     }
     if (active === 'accounts') {
       return (
@@ -274,6 +389,7 @@ export function AppShell() {
         <BudgetsPage
           budgets={budgets}
           transactions={transactions}
+          categories={categories}
           onAddBudget={onAddBudget}
           onUpdateBudget={onUpdateBudget}
           onDeleteBudget={onDeleteBudget}
@@ -281,13 +397,18 @@ export function AppShell() {
       )
     }
     if (active === 'analytics') {
-      return <AnalyticsPage transactions={transactions} />
+      return <AnalyticsPage transactions={transactions} categories={categories} />
     }
     return (
-      <PlaceholderPage
-        title={meta.title}
-        description={PLACEHOLDER_DESC[active]}
-        icon={PLACEHOLDER_ICONS[active]}
+      <SettingsPage
+        categories={categories}
+        transactions={transactions}
+        budgets={budgets}
+        onAddCategory={onAddCategory}
+        onRenameCategory={onRenameCategory}
+        onArchiveCategory={onArchiveCategory}
+        onRestoreCategory={onRestoreCategory}
+        onDeleteCategory={onDeleteCategory}
       />
     )
   }
@@ -317,6 +438,7 @@ export function AppShell() {
       {showAdd && (
         <TransactionForm
           accounts={accounts}
+          categories={categories}
           onClose={() => setShowAdd(false)}
           onSubmit={onAddTransaction}
         />

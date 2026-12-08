@@ -1,8 +1,10 @@
 import { ArrowUpRight, PiggyBank } from 'lucide-react'
 import { formatINR } from '../../../lib/format'
-import { categoryMeta } from '../../../lib/categoryMeta'
+import { categoryIcon } from '../../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import { deriveBudgetProgress, summarizeBudgets } from '../../../lib/budgetProgress'
 import type { Budget, BudgetStatus } from '../../budgets/types'
+import type { Category } from '../../categories/types'
 import type { MockTransaction } from '../mockData'
 
 const STATUS_STYLE: Record<BudgetStatus, { label: string; badgeClass: string; barClass: string }> = {
@@ -26,6 +28,7 @@ const STATUS_STYLE: Record<BudgetStatus, { label: string; badgeClass: string; ba
 interface BudgetsOverviewProps {
   budgets: Budget[]
   transactions: MockTransaction[]
+  categories?: readonly Category[]
   monthKey: string
   monthLabel: string
   onViewBudgets?: () => void
@@ -35,6 +38,7 @@ interface BudgetsOverviewProps {
 export function BudgetsOverview({
   budgets,
   transactions,
+  categories = BUILT_IN_CATEGORIES,
   monthKey,
   monthLabel,
   onViewBudgets,
@@ -91,8 +95,8 @@ export function BudgetsOverview({
       {/* Category budget rows */}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {progress.map((item) => {
-          const meta = categoryMeta(item.category)
-          const Icon = meta.icon
+          const resolved = resolveCategory(item.category, categories)
+          const Icon = categoryIcon(resolved.iconKey)
           const style = STATUS_STYLE[item.status]
           const over = item.remaining < 0
 
@@ -104,12 +108,12 @@ export function BudgetsOverview({
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-lg ${meta.accentClass}`}
+                    className={`grid size-8 shrink-0 place-items-center rounded-lg ${resolved.accentClass}`}
                     aria-hidden="true"
                   >
                     <Icon className="size-3.5" />
                   </span>
-                  <span className="truncate text-sm font-medium text-foreground">{item.category}</span>
+                  <span className="truncate text-sm font-medium text-foreground">{resolved.name}</span>
                 </span>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${style.badgeClass}`}

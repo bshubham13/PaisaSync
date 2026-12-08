@@ -1,14 +1,21 @@
 import { formatDayGroup, isoDayKey } from '../../../lib/format'
+import { BUILT_IN_CATEGORIES } from '../../../lib/categoryCatalog'
+import type { Category } from '../../categories/types'
 import type { MockTransaction } from '../../dashboard/mockData'
 import { TransactionRow } from './TransactionRow'
 
 interface TransactionListProps {
   transactions: MockTransaction[]
+  categories?: readonly Category[]
   onSelect: (id: string) => void
 }
 
 /** Groups already-sorted (newest-first) transactions into date groups with headers. */
-export function TransactionList({ transactions, onSelect }: TransactionListProps) {
+export function TransactionList({
+  transactions,
+  categories = BUILT_IN_CATEGORIES,
+  onSelect,
+}: TransactionListProps) {
   const groups: { key: string; label: string; items: MockTransaction[] }[] = []
 
   for (const tx of transactions) {
@@ -30,7 +37,7 @@ export function TransactionList({ transactions, onSelect }: TransactionListProps
           </h3>
           <ul className="flex flex-col">
             {group.items.map((tx) => (
-              <TransactionRow key={tx.id} tx={tx} onSelect={onSelect} />
+              <TransactionRow key={tx.id} tx={tx} categories={categories} onSelect={onSelect} />
             ))}
           </ul>
         </section>

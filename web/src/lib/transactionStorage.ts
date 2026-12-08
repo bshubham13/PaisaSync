@@ -3,7 +3,7 @@ import { TRANSACTIONS } from '../features/transactions/transactionsMock'
 import { nextTransactionId } from './transactionIds'
 
 const STORAGE_KEY = 'paisasync.transactions.v1'
-const STORAGE_VERSION = 1
+const STORAGE_VERSION = 2
 
 interface StoredPayloadV1 {
   version: number
@@ -74,8 +74,8 @@ function extractRawItems(parsed: unknown): { items: unknown[]; needsRewrite: boo
   }
   if (typeof parsed === 'object' && parsed !== null) {
     const obj = parsed as Partial<StoredPayloadV1>
-    if (obj.version === STORAGE_VERSION && Array.isArray(obj.transactions)) {
-      return { items: obj.transactions, needsRewrite: false }
+    if ((obj.version === 1 || obj.version === STORAGE_VERSION) && Array.isArray(obj.transactions)) {
+      return { items: obj.transactions, needsRewrite: obj.version !== STORAGE_VERSION }
     }
   }
   return { items: [], needsRewrite: true }
