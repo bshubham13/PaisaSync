@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react'
 import { categoryMeta } from '../../../lib/categoryMeta'
 import { formatFullDate, formatSignedINR } from '../../../lib/format'
-import { ACCOUNTS, type MockTransaction } from '../../dashboard/mockData'
+import type { MockTransaction } from '../../dashboard/mockData'
+import type { Account } from '../../accounts/types'
 
 interface TransactionDetailsProps {
   tx: MockTransaction
+  accounts: Account[]
   onClose: () => void
 }
 
@@ -19,7 +21,7 @@ const FOCUSABLE =
  * locks background scroll (with scrollbar compensation, so no layout shift),
  * captures and restores focus, traps Tab inside, and closes on Escape/backdrop.
  */
-export function TransactionDetails({ tx, onClose }: TransactionDetailsProps) {
+export function TransactionDetails({ tx, accounts, onClose }: TransactionDetailsProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -27,8 +29,8 @@ export function TransactionDetails({ tx, onClose }: TransactionDetailsProps) {
   const meta = categoryMeta(tx.category)
   const Icon = meta.icon
 
-  // Single source of truth for the account name — no separate abstraction.
-  const accountName = ACCOUNTS.find((a) => a.id === tx.accountId)?.name ?? 'Unknown account'
+  // Resolve account name from the live accounts list.
+  const accountName = accounts.find((a) => a.id === tx.accountId)?.name ?? 'Unknown account'
 
   // Background scroll lock (no layout shift) + focus capture/restore on mount/unmount.
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeftRight,
   Wallet,
@@ -12,9 +12,14 @@ import { Topbar } from './Topbar'
 import { DashboardPage } from '../../features/dashboard/DashboardPage'
 import { TransactionsPage } from '../../features/transactions/TransactionsPage'
 import { TransactionForm, type TransactionFormValues } from '../../features/transactions/components/TransactionForm'
+import { AccountsPage } from '../../features/accounts/AccountsPage'
+import type { AccountFormValues } from '../../features/accounts/components/AccountForm'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
 import { nextTransactionId } from '../../lib/transactionIds'
 import { localStorageTransactionStorage } from '../../lib/transactionStorage'
+import { localStorageAccountStorage } from '../../lib/accountStorage'
+import { deriveAccountBalances, nextAccountId } from '../../lib/accountBalance'
+import type { Account } from '../../features/accounts/types'
 import type { MockTransaction } from '../../features/dashboard/mockData'
 import type { NavId } from '../../features/navigation/config'
 
@@ -65,6 +70,13 @@ export function AppShell() {
     localStorageTransactionStorage.loadAll(),
   )
 
+  // Live accounts list — single source of truth owned by AppShell.
+  const [accounts, setAccounts] = useState<Account[]>(() => localStorageAccountStorage.loadAll())
+  const accountsWithBalances = useMemo(
+    () => deriveAccountBalances(accounts, transactions),
+    [accounts, transactions],
+  )
+
   // Add-transaction dialog + success toast.
   const [showAdd, setShowAdd] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -105,12 +117,78 @@ export function AppShell() {
     )
   }
 
+  const onAddAccount = (values: AccountFormValues) => {
+    const account: Account = {
+      id: nextAccountId(accounts),
+      name: values.name,
+      type: values.type,
+      openingBalance: values.openingBalance,
+    }
+    const next = [...accounts, account]
+    const saved = localStorageAccountStorage.saveAll(next)
+    setAccounts(next)
+    setToast(
+      saved
+        ? `${values.name} added`
+        : `${values.name} added for this session (could not save locally)`,
+    )
+  }
+
+  const onUpdateAccount = (id: string, values: AccountFormValues) => {
+    const next = accounts.map((a) =>
+      a.id === id
+        ? { ...a, name: values.name, type: values.type, openingBalance: values.openingBalance }
+        : a,
+    )
+    const saved = localStorageAccountStorage.saveAll(next)
+    setAccounts(next)
+    setToast(
+      saved
+        ? `${values.name} updated`
+        : `${values.name} updated for this session (could not save locally)`,
+    )
+  }
+
+  const onDeleteAccount = (id: string) => {
+    if (transactions.some((tx) => tx.accountId === id)) {
+      setToast('Cannot delete an account with linked transactions')
+      return
+    }
+    const target = accounts.find((a) => a.id === id)
+    const next = accounts.filter((a) => a.id !== id)
+    const saved = localStorageAccountStorage.saveAll(next)
+    setAccounts(next)
+    const label = target?.name ?? 'Account'
+    setToast(
+      saved
+        ? `${label} deleted`
+        : `${label} deleted for this session (could not save locally)`,
+    )
+  }
+
   function renderPage() {
     if (active === 'overview') {
-      return <DashboardPage transactions={transactions} onNavigateTransactions={() => navigate('transactions')} />
+      return (
+        <DashboardPage
+          transactions={transactions}
+          accounts={accountsWithBalances}
+          onNavigateTransactions={() => navigate('transactions')}
+          onNavigateAccounts={() => navigate('accounts')}
+        />
+      )
     }
     if (active === 'transactions') {
-      return <TransactionsPage transactions={transactions} />
+      return <TransactionsPage transactions={transactions} accounts={accounts} />
+    }
+    if (active === 'accounts') {
+      return (
+        <AccountsPage
+          accounts={accountsWithBalances}
+          onAddAccount={onAddAccount}
+          onUpdateAccount={onUpdateAccount}
+          onDeleteAccount={onDeleteAccount}
+        />
+      )
     }
     return (
       <PlaceholderPage
@@ -136,6 +214,7 @@ export function AppShell() {
 
       {showAdd && (
         <TransactionForm
+          accounts={accounts}
           onClose={() => setShowAdd(false)}
           onSubmit={onAddTransaction}
         />

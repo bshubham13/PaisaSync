@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
-import { ACCOUNTS, type TransactionType } from '../../dashboard/mockData'
+import type { TransactionType } from '../../dashboard/mockData'
+import type { Account } from '../../accounts/types'
 import { CATEGORY_META } from '../../../lib/categoryMeta'
 
 /** Elements that can receive focus — used by the keyboard focus trap. */
@@ -19,6 +20,7 @@ export interface TransactionFormValues {
 }
 
 interface TransactionFormProps {
+  accounts: Account[]
   onClose: () => void
   onSubmit: (values: TransactionFormValues) => void
 }
@@ -55,7 +57,7 @@ const labelCls = 'mb-1.5 block text-xs font-medium uppercase tracking-wider text
  * dialog pattern: scroll lock (with scrollbar compensation, no layout shift),
  * focus capture/restore, Tab trap, Escape/backdrop/X close.
  */
-export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
+export function TransactionForm({ accounts, onClose, onSubmit }: TransactionFormProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const amountRef = useRef<HTMLInputElement>(null)
 
@@ -63,7 +65,7 @@ export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
   const [amount, setAmount] = useState('')
   const [merchant, setMerchant] = useState('')
   const [category, setCategory] = useState('Food & Dining')
-  const [accountId, setAccountId] = useState(ACCOUNTS[0]?.id ?? '')
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? '')
   const [date, setDate] = useState(todayIso())
   const [description, setDescription] = useState('')
   const [errors, setErrors] = useState<Errors>({})
@@ -150,7 +152,8 @@ export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
 
     if (!categories.includes(category)) next.category = 'Choose a category'
 
-    if (!accountId) next.accountId = 'Choose an account'
+    if (accounts.length === 0) next.accountId = 'No accounts available'
+    else if (!accountId || !accounts.some((a) => a.id === accountId)) next.accountId = 'Choose an account'
 
     if (!date) next.date = 'Choose a date'
     else if (isFutureIso(date)) next.date = 'Date cannot be in the future'
@@ -349,19 +352,24 @@ export function TransactionForm({ onClose, onSubmit }: TransactionFormProps) {
                   id="account"
                   name="account"
                   value={accountId}
+                  disabled={accounts.length === 0}
                   onChange={(e) => {
                     setAccountId(e.target.value)
                     if (errors.accountId) setErrors((s) => ({ ...s, accountId: undefined }))
                   }}
                   aria-invalid={!!errors.accountId}
                   aria-describedby={errors.accountId ? 'account-error' : undefined}
-                  className={`${inputCls} ${errors.accountId ? 'border-neg' : ''}`}
+                  className={`${inputCls} ${errors.accountId ? 'border-neg' : ''} ${accounts.length === 0 ? 'opacity-60' : ''}`}
                 >
-                  {ACCOUNTS.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
+                  {accounts.length === 0 ? (
+                    <option value="">No accounts available</option>
+                  ) : (
+                    accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))
+                  )}
                 </select>
                 {errors.accountId && (
                   <p id="account-error" role="alert" className="mt-1.5 text-xs font-medium text-neg">

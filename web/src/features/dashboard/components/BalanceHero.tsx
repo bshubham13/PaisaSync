@@ -4,6 +4,8 @@ import type { MonthBalance } from '../mockData'
 
 interface BalanceHeroProps {
   month: MonthBalance
+  totalBalance: number
+  accountCount: number
   hidden: boolean
   onToggleHidden: () => void
 }
@@ -13,7 +15,7 @@ interface BalanceHeroProps {
  * A restrained radial accent glow (the sole gradient in the identity)
  * behind an ember-gold-tinted surface makes the number feel significant.
  */
-export function BalanceHero({ month, hidden, onToggleHidden }: BalanceHeroProps) {
+export function BalanceHero({ month, totalBalance, accountCount, hidden, onToggleHidden }: BalanceHeroProps) {
   const trend = month.trends.balance
   const up = trend >= 0
 
@@ -50,7 +52,7 @@ export function BalanceHero({ month, hidden, onToggleHidden }: BalanceHeroProps)
 
         <div>
           <p className="font-display text-4xl font-medium tracking-tight tabular-nums text-foreground sm:text-5xl">
-            {hidden ? '₹ ••••••' : formatINR(month.totalBalance)}
+            {hidden ? '₹ ••••••' : formatINR(totalBalance)}
           </p>
         </div>
 
@@ -66,7 +68,9 @@ export function BalanceHero({ month, hidden, onToggleHidden }: BalanceHeroProps)
             {formatPercent(trend)}
             <span className="font-normal text-faint">vs last month</span>
           </span>
-          <span className="text-xs text-faint">6 accounts · no debts</span>
+          <span className="text-xs text-faint">
+            {accountCount} {accountCount === 1 ? 'account' : 'accounts'} · no debts
+          </span>
         </div>
       </div>
     </section>

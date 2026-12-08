@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, PiggyBank } from 'lucide-react'
 import { MONTHS, CURRENT_MONTH_INDEX, summarizeTransactions, type MockTransaction } from './mockData'
+import { sumAccountBalances } from '../../lib/accountBalance'
+import type { AccountWithBalance } from '../accounts/types'
 import { PeriodSelector } from './components/PeriodSelector'
 import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
@@ -23,18 +25,23 @@ function greeting(): string {
  */
 export function DashboardPage({
   transactions,
+  accounts,
   onNavigateTransactions,
+  onNavigateAccounts,
 }: {
   transactions: MockTransaction[]
+  accounts: AccountWithBalance[]
   onNavigateTransactions?: () => void
+  onNavigateAccounts?: () => void
 }) {
   const [index, setIndex] = useState(CURRENT_MONTH_INDEX)
   const [hidden, setHidden] = useState(false)
 
   const month = MONTHS[index]
   // KPI figures come from the live transaction ledger for the selected month.
-  // Balance, trends and sparklines remain account/mock-derived (unchanged).
+  // Total balance comes from the live derived account balances.
   const summary = summarizeTransactions(transactions, month.key)
+  const totalBalance = sumAccountBalances(accounts)
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -53,7 +60,13 @@ export function DashboardPage({
 
       {/* Balance hero */}
       <div className="mt-6">
-        <BalanceHero month={month} hidden={hidden} onToggleHidden={() => setHidden((v) => !v)} />
+        <BalanceHero
+          month={month}
+          totalBalance={totalBalance}
+          accountCount={accounts.length}
+          hidden={hidden}
+          onToggleHidden={() => setHidden((v) => !v)}
+        />
       </div>
 
       {/* KPI cards — mobile: horizontally swipeable; sm+: 3-col grid */}
@@ -123,9 +136,11 @@ export function DashboardPage({
             <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
               Accounts
             </h3>
-            <p className="mt-0.5 text-sm text-muted">Balances across 6 accounts</p>
+            <p className="mt-0.5 text-sm text-muted">
+              Balances across {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
+            </p>
           </div>
-          <AccountsOverview />
+          <AccountsOverview accounts={accounts} onViewAll={onNavigateAccounts} />
         </section>
       </div>
     </div>

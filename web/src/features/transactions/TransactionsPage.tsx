@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { MockTransaction } from '../dashboard/mockData'
+import type { Account } from '../accounts/types'
 import { TransactionFilters, type FilterId } from './components/TransactionFilters'
 import { SummaryMetrics } from './components/SummaryMetrics'
 import { TransactionList } from './components/TransactionList'
@@ -9,9 +10,12 @@ import { EmptyState } from './components/EmptyState'
 /** Phase 3A/B/C — Transactions page: search, type filter, summary, grouped list, detail dialog. */
 export function TransactionsPage({
   transactions,
+  accounts,
 }: {
   /** Live transaction list (single source of truth, owned by AppShell). */
   transactions: MockTransaction[]
+  /** Live account list (single source of truth, owned by AppShell). */
+  accounts: Account[]
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
@@ -66,7 +70,9 @@ export function TransactionsPage({
         <TransactionList transactions={visible} onSelect={setSelectedId} />
       )}
 
-      {selected && <TransactionDetails tx={selected} onClose={() => setSelectedId(null)} />}
+      {selected && (
+        <TransactionDetails tx={selected} accounts={accounts} onClose={() => setSelectedId(null)} />
+      )}
     </div>
   )
 }
