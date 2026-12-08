@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { X, Plus } from 'lucide-react'
 import { NAV_ITEMS, SETTINGS_ITEM, type NavId } from '../../features/navigation/config'
 
 interface SidebarProps {
   active: NavId
   onNavigate: (id: NavId) => void
+  onAddTransaction: () => void
   open: boolean
   onClose: () => void
 }
@@ -71,7 +73,19 @@ function NavButton({
   )
 }
 
-export function Sidebar({ active, onNavigate, open, onClose }: SidebarProps) {
+export function Sidebar({ active, onNavigate, onAddTransaction, open, onClose }: SidebarProps) {
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
   return (
     <>
       {/* Mobile overlay */}
@@ -140,7 +154,10 @@ export function Sidebar({ active, onNavigate, open, onClose }: SidebarProps) {
         <div className="border-t border-border p-3">
           <button
             type="button"
-            onClick={() => onNavigate('overview')}
+            onClick={() => {
+              onClose()
+              onAddTransaction()
+            }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus className="size-4" />

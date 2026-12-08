@@ -34,15 +34,18 @@ export function TransactionsPage({
       return true
     })
       .slice()
-      .sort((a, b) => b.date.localeCompare(a.date))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
   }, [filter, query, transactions])
 
-  const income = visible
-    .filter((t) => t.type === 'credit')
-    .reduce((sum, t) => sum + t.amount, 0)
-  const expenses = visible
-    .filter((t) => t.type === 'debit')
-    .reduce((sum, t) => sum + t.amount, 0)
+  let incomePaise = 0
+  let expensesPaise = 0
+  for (const t of visible) {
+    const paise = Math.round(t.amount * 100)
+    if (t.type === 'credit') incomePaise += paise
+    else if (t.type === 'debit') expensesPaise += paise
+  }
+  const income = incomePaise / 100
+  const expenses = expensesPaise / 100
 
   const clearFilters = () => {
     setQuery('')

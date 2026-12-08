@@ -165,7 +165,12 @@ export function BudgetsPage({
                 style={{ width: `${Math.min(summary.percentUsed, 100)}%` }}
                 role="progressbar"
                 aria-label="Overall monthly budget usage"
-                aria-valuenow={Math.round(summary.percentUsed)}
+                aria-valuenow={
+                  Number.isFinite(summary.percentUsed)
+                    ? Math.max(0, Math.min(Math.round(summary.percentUsed), 100))
+                    : 0
+                }
+                aria-valuetext={`${(Number.isFinite(summary.percentUsed) && summary.percentUsed >= 0 ? summary.percentUsed : 0).toFixed(1)}% used`}
                 aria-valuemin={0}
                 aria-valuemax={100}
               />
@@ -261,7 +266,12 @@ export function BudgetsPage({
                       style={{ width: `${Math.min(item.percentUsed, 100)}%` }}
                       role="progressbar"
                       aria-label={`${item.category} budget usage`}
-                      aria-valuenow={Math.round(item.percentUsed)}
+                      aria-valuenow={
+                        Number.isFinite(item.percentUsed)
+                          ? Math.max(0, Math.min(Math.round(item.percentUsed), 100))
+                          : 0
+                      }
+                      aria-valuetext={`${(Number.isFinite(item.percentUsed) && item.percentUsed >= 0 ? item.percentUsed : 0).toFixed(1)}% used`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                     />

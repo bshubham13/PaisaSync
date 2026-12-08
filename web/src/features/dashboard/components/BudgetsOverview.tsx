@@ -131,7 +131,12 @@ export function BudgetsOverview({
                   style={{ width: `${Math.min(item.percentUsed, 100)}%` }}
                   role="progressbar"
                   aria-label={`${item.category} budget usage`}
-                  aria-valuenow={Math.round(item.percentUsed)}
+                  aria-valuenow={
+                    Number.isFinite(item.percentUsed)
+                      ? Math.max(0, Math.min(Math.round(item.percentUsed), 100))
+                      : 0
+                  }
+                  aria-valuetext={`${(Number.isFinite(item.percentUsed) && item.percentUsed >= 0 ? item.percentUsed : 0).toFixed(1)}% used`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                 />

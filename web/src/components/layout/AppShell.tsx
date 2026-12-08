@@ -294,7 +294,16 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar active={active} onNavigate={navigate} open={navOpen} onClose={() => setNavOpen(false)} />
+      <Sidebar
+        active={active}
+        onNavigate={navigate}
+        onAddTransaction={() => {
+          setNavOpen(false)
+          setShowAdd(true)
+        }}
+        open={navOpen}
+        onClose={() => setNavOpen(false)}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           title={meta.title}
