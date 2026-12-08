@@ -1,0 +1,78 @@
+import { useMemo, useState } from 'react'
+import type { MockTransaction } from '../dashboard/mockData'
+import type { Account } from '../accounts/types'
+import { TransactionFilters, type FilterId } from './components/TransactionFilters'
+import { SummaryMetrics } from './components/SummaryMetrics'
+import { TransactionList } from './components/TransactionList'
+import { TransactionDetails } from './components/TransactionDetails'
+import { EmptyState } from './components/EmptyState'
+
+/** Phase 3A/B/C — Transactions page: search, type filter, summary, grouped list, detail dialog. */
+export function TransactionsPage({
+  transactions,
+  accounts,
+}: {
+  /** Live transaction list (single source of truth, owned by AppShell). */
+  transactions: MockTransaction[]
+  /** Live account list (single source of truth, owned by AppShell). */
+  accounts: Account[]
+}) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<FilterId>('all')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  // Single source of truth for both the list and the summary metrics.
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return transactions.filter((tx) => {
+      if (filter === 'income' && tx.type !== 'credit') return false
+      if (filter === 'expense' && tx.type !== 'debit') return false
+      if (q) {
+        const haystack = `${tx.merchant} ${tx.category} ${tx.description ?? ''}`.toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date))
+  }, [filter, query, transactions])
+
+  const income = visible
+    .filter((t) => t.type === 'credit')
+    .reduce((sum, t) => sum + t.amount, 0)
+  const expenses = visible
+    .filter((t) => t.type === 'debit')
+    .reduce((sum, t) => sum + t.amount, 0)
+
+  const clearFilters = () => {
+    setQuery('')
+    setFilter('all')
+  }
+
+  // The transaction currently shown in the detail dialog (kept mounted beneath it,
+  // so opening/closing never disturbs the search/filter state).
+  const selected = transactions.find((t) => t.id === selectedId) ?? null
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <TransactionFilters
+        query={query}
+        onChangeQuery={setQuery}
+        filter={filter}
+        onChangeFilter={setFilter}
+      />
+
+      <SummaryMetrics count={visible.length} income={income} expenses={expenses} />
+
+      {visible.length === 0 ? (
+        <EmptyState onClear={clearFilters} />
+      ) : (
+        <TransactionList transactions={visible} onSelect={setSelectedId} />
+      )}
+
+      {selected && (
+        <TransactionDetails tx={selected} accounts={accounts} onClose={() => setSelectedId(null)} />
+      )}
+    </div>
+  )
+}
