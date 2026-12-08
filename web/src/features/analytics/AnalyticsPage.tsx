@@ -1,0 +1,236 @@
+import { useMemo, useState } from 'react'
+import { TrendingUp } from 'lucide-react'
+import { formatINR } from '../../lib/format'
+import {
+  computeAnalyticsInsights,
+  computeCategoryExpenses,
+  computeFinancialOverview,
+  computeMonthlyComparison,
+  computeSpendingTrend,
+  filterTransactionsByTimeframe,
+  getAvailableMonths,
+  type AnalyticsTimeframe,
+} from '../../lib/analytics'
+import type { MockTransaction } from '../dashboard/mockData'
+import { CategoryAnalysisChart } from './components/CategoryAnalysisChart'
+import { MonthlyComparisonChart } from './components/MonthlyComparisonChart'
+import { SpendingTrendChart } from './components/SpendingTrendChart'
+import { InsightsPanel } from './components/InsightsPanel'
+
+const PRESET_TIMEFRAMES: { id: AnalyticsTimeframe; label: string }[] = [
+  { id: 'all', label: 'All time' },
+  { id: '3m', label: 'Last 3 months' },
+  { id: '6m', label: 'Last 6 months' },
+  { id: '12m', label: 'Last 12 months' },
+]
+
+const monthLabelFmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' })
+
+function formatMonthOption(monthKey: string): string {
+  const [yStr, mStr] = monthKey.split('-')
+  const d = new Date(Number(yStr), Number(mStr) - 1, 1)
+  return Number.isNaN(d.getTime()) ? monthKey : monthLabelFmt.format(d)
+}
+
+interface AnalyticsPageProps {
+  transactions: MockTransaction[]
+}
+
+/** Phase 7 — Financial Analytics powered by live AppShell transactions. */
+export function AnalyticsPage({ transactions }: AnalyticsPageProps) {
+  const [timeframe, setTimeframe] = useState<AnalyticsTimeframe>('all')
+
+  const availableMonths = useMemo(() => getAvailableMonths(transactions), [transactions])
+  const filtered = useMemo(
+    () => filterTransactionsByTimeframe(transactions, timeframe),
+    [transactions, timeframe],
+  )
+  const overview = useMemo(() => computeFinancialOverview(filtered), [filtered])
+  const categories = useMemo(() => computeCategoryExpenses(filtered), [filtered])
+  const monthlyComparison = useMemo(() => computeMonthlyComparison(filtered), [filtered])
+  const spendingTrend = useMemo(
+    () => computeSpendingTrend(filtered, timeframe),
+    [filtered, timeframe],
+  )
+  const insights = useMemo(() => computeAnalyticsInsights(filtered), [filtered])
+
+  const isPreset = PRESET_TIMEFRAMES.some((p) => p.id === timeframe)
+  const customMonthValue = isPreset ? '' : timeframe
+
+  if (transactions.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <section className="flex flex-col items-center rounded-2xl border border-border bg-surface px-6 py-16 text-center">
+          <span className="grid size-14 place-items-center rounded-2xl border border-border bg-surface-2 text-accent">
+            <TrendingUp className="size-6" />
+          </span>
+          <h2 className="mt-5 font-display text-xl font-medium tracking-tight text-foreground">
+            No transactions to analyze
+          </h2>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
+            Add income or expense transactions to view category breakdowns, monthly comparisons, and spending trends.
+          </p>
+        </section>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Timeframe selector */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="group"
+          aria-label="Analytics timeframe"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
+        >
+          {PRESET_TIMEFRAMES.map((opt) => {
+            const active = timeframe === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTimeframe(opt.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  active
+                    ? 'bg-accent text-on-accent'
+                    : 'text-muted hover:bg-surface-2 hover:text-foreground'
+                }`}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label htmlFor="analytics-custom-month" className="text-xs font-medium text-faint">
+            Month:
+          </label>
+          <select
+            id="analytics-custom-month"
+            aria-label="Custom month"
+            value={customMonthValue}
+            onChange={(e) => setTimeframe(e.target.value || 'all')}
+            className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground focus:border-accent focus:outline-none"
+          >
+            <option value="">All / preset</option>
+            {availableMonths
+              .slice()
+              .reverse()
+              .map((m) => (
+                <option key={m} value={m}>
+                  {formatMonthOption(m)}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Overview KPIs */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-faint">Total income</p>
+          <p className="mt-2 font-display text-2xl font-medium tracking-tight tabular-nums text-pos sm:text-3xl">
+            {formatINR(overview.income)}
+          </p>
+          <p className="mt-1 text-xs text-faint">Credits in selected period</p>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-faint">Total expenses</p>
+          <p className="mt-2 font-display text-2xl font-medium tracking-tight tabular-nums text-foreground sm:text-3xl">
+            {formatINR(overview.expenses)}
+          </p>
+          <p className="mt-1 text-xs text-faint">Debits only</p>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-faint">Net savings</p>
+          <p
+            className={`mt-2 font-display text-2xl font-medium tracking-tight tabular-nums sm:text-3xl ${
+              overview.savings >= 0 ? 'text-pos' : 'text-neg'
+            }`}
+          >
+            {overview.savings < 0 ? `−${formatINR(Math.abs(overview.savings))}` : formatINR(overview.savings)}
+          </p>
+          <p className="mt-1 text-xs text-faint">Income minus expenses</p>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-surface p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-faint">Savings rate</p>
+          <p
+            className={`mt-2 font-display text-2xl font-medium tracking-tight tabular-nums sm:text-3xl ${
+              overview.savingsRate === null
+                ? 'text-faint'
+                : overview.savingsRate >= 0
+                  ? 'text-accent'
+                  : 'text-neg'
+            }`}
+          >
+            {overview.savingsRate !== null ? `${overview.savingsRate.toFixed(1)}%` : '—'}
+          </p>
+          <p className="mt-1 text-xs text-faint">
+            {overview.transactionCount}{' '}
+            {overview.transactionCount === 1 ? 'transaction' : 'transactions'}
+          </p>
+        </section>
+      </div>
+
+      {/* Charts: Monthly Comparison + Adaptive Spending Trend */}
+      <div className="mt-6 grid gap-4 xl:grid-cols-12">
+        <section className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6">
+          <div className="mb-4">
+            <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+              Income vs. expenses
+            </h3>
+            <p className="mt-0.5 text-sm text-muted">Chronological monthly comparison</p>
+          </div>
+          <MonthlyComparisonChart data={monthlyComparison} />
+        </section>
+
+        <section className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6">
+          <div className="mb-4 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+                Spending trend
+              </h3>
+              <p className="mt-0.5 text-sm text-muted">
+                {spendingTrend.granularity === 'daily'
+                  ? 'Daily expense movement'
+                  : 'Monthly expense movement'}
+              </p>
+            </div>
+            <span className="rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium capitalize text-muted">
+              {spendingTrend.granularity}
+            </span>
+          </div>
+          <SpendingTrendChart trend={spendingTrend} />
+        </section>
+      </div>
+
+      {/* Category-wise expense analysis */}
+      <section className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div className="mb-4">
+          <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+            Category breakdown
+          </h3>
+          <p className="mt-0.5 text-sm text-muted">Debit expenses grouped by category</p>
+        </div>
+        <CategoryAnalysisChart categories={categories} totalExpenses={overview.expenses} />
+      </section>
+
+      {/* Deterministic insights */}
+      <section className="mt-6">
+        <div className="mb-3">
+          <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+            Financial insights
+          </h3>
+          <p className="mt-0.5 text-sm text-muted">Derived directly from your transactions</p>
+        </div>
+        <InsightsPanel insights={insights} />
+      </section>
+    </div>
+  )
+}

@@ -16,6 +16,7 @@ import { AccountsPage } from '../../features/accounts/AccountsPage'
 import type { AccountFormValues } from '../../features/accounts/components/AccountForm'
 import { BudgetsPage } from '../../features/budgets/BudgetsPage'
 import { BUDGET_EXPENSE_CATEGORIES, type BudgetFormValues } from '../../features/budgets/components/BudgetForm'
+import { AnalyticsPage } from '../../features/analytics/AnalyticsPage'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
 import { nextTransactionId } from '../../lib/transactionIds'
 import { localStorageTransactionStorage } from '../../lib/transactionStorage'
@@ -278,6 +279,9 @@ export function AppShell() {
           onDeleteBudget={onDeleteBudget}
         />
       )
+    }
+    if (active === 'analytics') {
+      return <AnalyticsPage transactions={transactions} />
     }
     return (
       <PlaceholderPage
