@@ -3,12 +3,14 @@ import { ArrowDownToLine, ArrowUpFromLine, PiggyBank } from 'lucide-react'
 import { MONTHS, CURRENT_MONTH_INDEX, summarizeTransactions, type MockTransaction } from './mockData'
 import { sumAccountBalances } from '../../lib/accountBalance'
 import type { AccountWithBalance } from '../accounts/types'
+import type { Budget } from '../budgets/types'
 import { PeriodSelector } from './components/PeriodSelector'
 import { BalanceHero } from './components/BalanceHero'
 import { KpiCard } from './components/KpiCard'
 import { MobileInsights } from './components/MobileInsights'
 import { RecentTransactions } from './components/RecentTransactions'
 import { AccountsOverview } from './components/AccountsOverview'
+import { BudgetsOverview } from './components/BudgetsOverview'
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -26,13 +28,17 @@ function greeting(): string {
 export function DashboardPage({
   transactions,
   accounts,
+  budgets,
   onNavigateTransactions,
   onNavigateAccounts,
+  onNavigateBudgets,
 }: {
   transactions: MockTransaction[]
   accounts: AccountWithBalance[]
+  budgets: Budget[]
   onNavigateTransactions?: () => void
   onNavigateAccounts?: () => void
+  onNavigateBudgets?: () => void
 }) {
   const [index, setIndex] = useState(CURRENT_MONTH_INDEX)
   const [hidden, setHidden] = useState(false)
@@ -143,6 +149,25 @@ export function DashboardPage({
           <AccountsOverview accounts={accounts} onViewAll={onNavigateAccounts} />
         </section>
       </div>
+
+      {/* Phase 6 — Monthly budgets overview */}
+      <section className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div className="mb-4">
+          <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
+            Monthly budgets
+          </h3>
+          <p className="mt-0.5 text-sm text-muted">
+            Category spending limits for {month.month} {month.year}
+          </p>
+        </div>
+        <BudgetsOverview
+          budgets={budgets}
+          transactions={transactions}
+          monthKey={month.key}
+          monthLabel={`${month.month} ${month.year}`}
+          onViewBudgets={onNavigateBudgets}
+        />
+      </section>
     </div>
   )
 }

@@ -14,12 +14,17 @@ import { TransactionsPage } from '../../features/transactions/TransactionsPage'
 import { TransactionForm, type TransactionFormValues } from '../../features/transactions/components/TransactionForm'
 import { AccountsPage } from '../../features/accounts/AccountsPage'
 import type { AccountFormValues } from '../../features/accounts/components/AccountForm'
+import { BudgetsPage } from '../../features/budgets/BudgetsPage'
+import { BUDGET_EXPENSE_CATEGORIES, type BudgetFormValues } from '../../features/budgets/components/BudgetForm'
 import { PlaceholderPage } from '../../features/placeholder/PlaceholderPage'
 import { nextTransactionId } from '../../lib/transactionIds'
 import { localStorageTransactionStorage } from '../../lib/transactionStorage'
 import { localStorageAccountStorage } from '../../lib/accountStorage'
 import { deriveAccountBalances, nextAccountId } from '../../lib/accountBalance'
+import { localStorageBudgetStorage } from '../../lib/budgetStorage'
+import { nextBudgetId } from '../../lib/budgetProgress'
 import type { Account } from '../../features/accounts/types'
+import type { Budget } from '../../features/budgets/types'
 import type { MockTransaction } from '../../features/dashboard/mockData'
 import type { NavId } from '../../features/navigation/config'
 
@@ -76,6 +81,9 @@ export function AppShell() {
     () => deriveAccountBalances(accounts, transactions),
     [accounts, transactions],
   )
+
+  // Live monthly budgets list — single source of truth owned by AppShell.
+  const [budgets, setBudgets] = useState<Budget[]>(() => localStorageBudgetStorage.loadAll())
 
   // Add-transaction dialog + success toast.
   const [showAdd, setShowAdd] = useState(false)
@@ -166,14 +174,84 @@ export function AppShell() {
     )
   }
 
+  const onAddBudget = (values: BudgetFormValues) => {
+    if (!BUDGET_EXPENSE_CATEGORIES.includes(values.category) || !Number.isFinite(values.limit) || values.limit <= 0) {
+      return
+    }
+    const duplicate = budgets.some(
+      (b) => b.month === values.month && b.category.toLowerCase() === values.category.toLowerCase(),
+    )
+    if (duplicate) {
+      setToast('A budget for this category and month already exists')
+      return
+    }
+    const budget: Budget = {
+      id: nextBudgetId(budgets),
+      month: values.month,
+      category: values.category,
+      limit: values.limit,
+    }
+    const next = [...budgets, budget]
+    const saved = localStorageBudgetStorage.saveAll(next)
+    setBudgets(next)
+    setToast(
+      saved
+        ? `${values.category} budget added`
+        : `${values.category} budget added for this session (could not save locally)`,
+    )
+  }
+
+  const onUpdateBudget = (id: string, values: BudgetFormValues) => {
+    if (!BUDGET_EXPENSE_CATEGORIES.includes(values.category) || !Number.isFinite(values.limit) || values.limit <= 0) {
+      return
+    }
+    const duplicate = budgets.some(
+      (b) =>
+        b.id !== id &&
+        b.month === values.month &&
+        b.category.toLowerCase() === values.category.toLowerCase(),
+    )
+    if (duplicate) {
+      setToast('A budget for this category and month already exists')
+      return
+    }
+    const next = budgets.map((b) =>
+      b.id === id
+        ? { ...b, month: values.month, category: values.category, limit: values.limit }
+        : b,
+    )
+    const saved = localStorageBudgetStorage.saveAll(next)
+    setBudgets(next)
+    setToast(
+      saved
+        ? `${values.category} budget updated`
+        : `${values.category} budget updated for this session (could not save locally)`,
+    )
+  }
+
+  const onDeleteBudget = (id: string) => {
+    const target = budgets.find((b) => b.id === id)
+    const next = budgets.filter((b) => b.id !== id)
+    const saved = localStorageBudgetStorage.saveAll(next)
+    setBudgets(next)
+    const label = target ? `${target.category} budget` : 'Budget'
+    setToast(
+      saved
+        ? `${label} deleted`
+        : `${label} deleted for this session (could not save locally)`,
+    )
+  }
+
   function renderPage() {
     if (active === 'overview') {
       return (
         <DashboardPage
           transactions={transactions}
           accounts={accountsWithBalances}
+          budgets={budgets}
           onNavigateTransactions={() => navigate('transactions')}
           onNavigateAccounts={() => navigate('accounts')}
+          onNavigateBudgets={() => navigate('budgets')}
         />
       )
     }
@@ -187,6 +265,17 @@ export function AppShell() {
           onAddAccount={onAddAccount}
           onUpdateAccount={onUpdateAccount}
           onDeleteAccount={onDeleteAccount}
+        />
+      )
+    }
+    if (active === 'budgets') {
+      return (
+        <BudgetsPage
+          budgets={budgets}
+          transactions={transactions}
+          onAddBudget={onAddBudget}
+          onUpdateBudget={onUpdateBudget}
+          onDeleteBudget={onDeleteBudget}
         />
       )
     }
