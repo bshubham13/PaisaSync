@@ -170,6 +170,18 @@ abstract class AbstractAccountCategoryIntegrationTest {
         mockMvc.perform(get("/api/v1/accounts/{id}", otherAccountId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("account-not-found"));
+
+        mockMvc.perform(put("/api/v1/accounts/{id}", otherAccountId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Hijacked","type":"bank","openingBalancePaise":0}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("account-not-found"));
+
+        mockMvc.perform(delete("/api/v1/accounts/{id}", otherAccountId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("account-not-found"));
     }
 
     @Test
@@ -178,6 +190,12 @@ abstract class AbstractAccountCategoryIntegrationTest {
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(31));
+
+        // Built-in categories are globally shared and accessible by ID
+        mockMvc.perform(get("/api/v1/categories/{id}", BUILT_IN_EXPENSE_FOOD_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isBuiltIn").value(true))
+                .andExpect(jsonPath("$.code").value("food_dining"));
 
         mockMvc.perform(get("/api/v1/categories").param("type", "expense"))
                 .andExpect(status().isOk())
@@ -300,6 +318,87 @@ abstract class AbstractAccountCategoryIntegrationTest {
 
         mockMvc.perform(delete("/api/v1/categories/{id}", readId(unusedCat)))
                 .andExpect(status().isNoContent());
+
+        // Custom category referenced by a transaction cannot be deleted and remains in DB
+        MvcResult txAccountResult = mockMvc.perform(post("/api/v1/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Tx Guard Bank","type":"bank","openingBalancePaise":10000}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String txAccountId = readId(txAccountResult);
+
+        MvcResult txCatResult = mockMvc.perform(post("/api/v1/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Books","type":"expense"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String txCatId = readId(txCatResult);
+
+        jdbcTemplate.update(
+                "INSERT INTO transactions (id, user_id, classification, legacy_type, amount_paise, merchant, tx_date, category_id, account_id) "
+                        + "VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), 'EXPENSE', 'debit', 5000, 'Bookstore', '2026-12-05', UUID_TO_BIN(?), UUID_TO_BIN(?))",
+                UUID.randomUUID().toString(),
+                CurrentUserProvider.DEV_USER_ID.toString(),
+                txCatId,
+                txAccountId
+        );
+
+        mockMvc.perform(get("/api/v1/categories/{id}", txCatId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inUse").value(true));
+
+        mockMvc.perform(delete("/api/v1/categories/{id}", txCatId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("category-in-use"));
+
+        Integer remaining = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM categories WHERE id = UUID_TO_BIN(?)",
+                Integer.class,
+                txCatId
+        );
+        assertThat(remaining).isEqualTo(1);
+
+        // Foreign user's custom category returns 404 on GET, PATCH, archive, restore, DELETE
+        UUID otherUserId = UUID.randomUUID();
+        UUID otherCategoryId = UUID.randomUUID();
+        jdbcTemplate.update(
+                "INSERT INTO users (id, email, display_name) VALUES (UUID_TO_BIN(?), 'cat-other@paisasync.local', 'Other Cat User')",
+                otherUserId.toString()
+        );
+        jdbcTemplate.update(
+                "INSERT INTO categories (id, user_id, code, name, name_normalized, type, is_built_in, is_archived, icon_key, accent_class) "
+                        + "VALUES (UUID_TO_BIN(?), UUID_TO_BIN(?), NULL, 'Secret Cat', 'secret cat', 'expense', FALSE, FALSE, 'banknote', 'bg-accent/10 text-accent')",
+                otherCategoryId.toString(),
+                otherUserId.toString()
+        );
+
+        mockMvc.perform(get("/api/v1/categories/{id}", otherCategoryId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("category-not-found"));
+
+        mockMvc.perform(patch("/api/v1/categories/{id}", otherCategoryId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Hijacked Cat"}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("category-not-found"));
+
+        mockMvc.perform(post("/api/v1/categories/{id}/archive", otherCategoryId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("category-not-found"));
+
+        mockMvc.perform(post("/api/v1/categories/{id}/restore", otherCategoryId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("category-not-found"));
+
+        mockMvc.perform(delete("/api/v1/categories/{id}", otherCategoryId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("category-not-found"));
     }
 
     private String readId(MvcResult result) throws Exception {
