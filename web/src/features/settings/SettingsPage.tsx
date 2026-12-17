@@ -120,7 +120,7 @@ export function SettingsPage({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-faint">
             Active ({activeCategories.length})
           </h3>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {activeCategories.map((cat) => {
               const Icon = categoryIcon(cat.iconKey)
               const inUse = !cat.isBuiltIn && isCategoryInUse(cat.id, transactions, budgets)
@@ -128,9 +128,9 @@ export function SettingsPage({
               return (
                 <li
                   key={cat.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/40 p-3.5"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <span
                       className={`grid size-9 shrink-0 place-items-center rounded-xl ${cat.accentClass}`}
                       aria-hidden="true"
@@ -186,15 +186,15 @@ export function SettingsPage({
             <h3 className="text-xs font-semibold uppercase tracking-wider text-faint">
               Archived ({archivedCategories.length})
             </h3>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {archivedCategories.map((cat) => {
                 const Icon = categoryIcon(cat.iconKey)
                 return (
                   <li
                     key={cat.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/20 p-3.5 opacity-80"
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/20 p-3.5 opacity-80"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
                         className={`grid size-9 shrink-0 place-items-center rounded-xl ${cat.accentClass}`}
                         aria-hidden="true"
