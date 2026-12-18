@@ -1,18 +1,38 @@
-import { ArrowUpRight } from 'lucide-react'
-import { formatSignedINR, formatShortDate } from '../../../lib/format'
-import { categoryMeta } from '../../../lib/categoryMeta'
+import { ArrowLeftRight, ArrowUpRight, Landmark } from 'lucide-react'
+import { formatINR, formatSignedINR, formatShortDate } from '../../../lib/format'
+import { categoryIcon } from '../../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../../lib/categoryCatalog'
 import { useBreakpoint } from '../../../lib/useBreakpoint'
-import type { MockTransaction } from '../mockData'
+import type { Category } from '../../categories/types'
+import { resolveTransactionClassification, type MockTransaction } from '../mockData'
 
-function TransactionRow({ tx }: { tx: MockTransaction }) {
-  const credit = tx.type === 'credit'
-  const meta = categoryMeta(tx.category)
-  const Icon = meta.icon
+function TransactionRow({
+  tx,
+  categories,
+}: {
+  tx: MockTransaction
+  categories: readonly Category[]
+}) {
+  const classification = resolveTransactionClassification(tx)
+  const isTransfer = classification === 'TRANSFER'
+  const isLoan = classification === 'LOAN_RECEIVED'
+  const isIncome = classification === 'INCOME'
+
+  const resolved = !isTransfer && !isLoan ? resolveCategory(tx.category, categories) : null
+  const Icon = isTransfer
+    ? ArrowLeftRight
+    : isLoan
+      ? Landmark
+      : categoryIcon(resolved?.iconKey ?? 'banknote')
+
+  const accentClass =
+    isTransfer || isLoan ? 'bg-info/10 text-info' : (resolved?.accentClass ?? 'bg-muted/15 text-muted')
+  const subtitleLabel = isTransfer ? 'Transfer' : isLoan ? 'Loan received' : (resolved?.name ?? 'Other')
 
   return (
     <li className="flex items-center gap-3.5 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-2 sm:px-2.5">
       <span
-        className={`grid size-9 shrink-0 place-items-center rounded-xl ${meta.accentClass}`}
+        className={`grid size-9 shrink-0 place-items-center rounded-xl ${accentClass}`}
         aria-hidden="true"
       >
         <Icon className="size-4" />
@@ -21,22 +41,25 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{tx.merchant}</span>
         <span className="text-xs text-faint">
-          {tx.category} · {formatShortDate(tx.date)}
+          {subtitleLabel} · {formatShortDate(tx.date)}
         </span>
       </span>
 
-      {/* Type indicator + signed amount */}
       <span
         className={`flex shrink-0 items-center gap-1.5 text-sm font-semibold tabular-nums ${
-          credit ? 'text-pos' : 'text-foreground'
+          isIncome ? 'text-pos' : isLoan ? 'text-info' : 'text-foreground'
         }`}
       >
-        {credit ? (
+        {isTransfer ? (
+          <ArrowLeftRight className="size-3.5 text-info" aria-hidden="true" />
+        ) : isIncome ? (
           <ArrowUpRight className="size-3.5 text-pos" aria-hidden="true" />
+        ) : isLoan ? (
+          <ArrowUpRight className="size-3.5 text-info" aria-hidden="true" />
         ) : (
           <ArrowUpRight className="size-3.5 rotate-90 text-faint" aria-hidden="true" />
         )}
-        {formatSignedINR(tx.amount, credit)}
+        {isTransfer ? formatINR(tx.amount) : formatSignedINR(tx.amount, isIncome || isLoan)}
       </span>
     </li>
   )
@@ -50,9 +73,11 @@ function TransactionRow({ tx }: { tx: MockTransaction }) {
  */
 export function RecentTransactions({
   transactions,
+  categories = BUILT_IN_CATEGORIES,
   onViewAll,
 }: {
   transactions: MockTransaction[]
+  categories?: readonly Category[]
   onViewAll?: () => void
 }) {
   const isWide = useBreakpoint(640)
@@ -65,7 +90,7 @@ export function RecentTransactions({
     <div className="flex flex-col -m-1">
       <ul className="flex flex-col">
         {visible.map((tx) => (
-          <TransactionRow key={tx.id} tx={tx} />
+          <TransactionRow key={tx.id} tx={tx} categories={categories} />
         ))}
       </ul>
 

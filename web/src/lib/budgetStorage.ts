@@ -1,9 +1,10 @@
 import type { Budget } from '../features/budgets/types'
-import { CATEGORY_META } from './categoryMeta'
+import { BUILT_IN_EXPENSE_CATEGORIES } from './categoryCatalog'
+import { localStorageCategoryStorage } from './categoryStorage'
 import { nextBudgetId } from './budgetProgress'
 
 const STORAGE_KEY = 'paisasync.budgets.v1'
-const STORAGE_VERSION = 1
+const STORAGE_VERSION = 2
 
 interface StoredBudgetsPayloadV1 {
   version: number
@@ -25,23 +26,31 @@ export interface BudgetStorage {
 }
 
 const MONTH_KEY_RE = /^\d{4}-(0[1-9]|1[0-2])$/
-const EXPENSE_CATEGORIES = new Set(Object.keys(CATEGORY_META).filter((c) => c !== 'Income'))
+const BUILT_IN_EXPENSE_IDS = new Set(BUILT_IN_EXPENSE_CATEGORIES.map((c) => c.id))
+
+function getValidExpenseIds(): Set<string> {
+  const ids = new Set<string>(BUILT_IN_EXPENSE_IDS)
+  for (const cat of localStorageCategoryStorage.loadCustom()) {
+    if (cat.type === 'expense') ids.add(cat.id)
+  }
+  return ids
+}
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
 
-function isValidExpenseCategory(value: unknown): value is string {
-  return typeof value === 'string' && EXPENSE_CATEGORIES.has(value)
+function isValidExpenseCategory(value: unknown, validExpenseIds: ReadonlySet<string>): value is string {
+  return typeof value === 'string' && validExpenseIds.has(value)
 }
 
-function isValidBudget(value: unknown): value is Budget {
+function isValidBudget(value: unknown, validExpenseIds: ReadonlySet<string>): value is Budget {
   if (typeof value !== 'object' || value === null) return false
   const rec = value as Record<string, unknown>
 
   if (!isNonEmptyString(rec.id)) return false
   if (typeof rec.month !== 'string' || !MONTH_KEY_RE.test(rec.month)) return false
-  if (!isValidExpenseCategory(rec.category)) return false
+  if (!isValidExpenseCategory(rec.category, validExpenseIds)) return false
   if (typeof rec.limit !== 'number' || !Number.isFinite(rec.limit) || rec.limit <= 0) {
     return false
   }
@@ -65,8 +74,8 @@ function extractRawItems(parsed: unknown): { items: unknown[]; needsRewrite: boo
   }
   if (typeof parsed === 'object' && parsed !== null) {
     const obj = parsed as Partial<StoredBudgetsPayloadV1>
-    if (obj.version === STORAGE_VERSION && Array.isArray(obj.budgets)) {
-      return { items: obj.budgets, needsRewrite: false, validPayload: true }
+    if ((obj.version === 1 || obj.version === STORAGE_VERSION) && Array.isArray(obj.budgets)) {
+      return { items: obj.budgets, needsRewrite: obj.version !== STORAGE_VERSION, validPayload: true }
     }
   }
   return { items: [], needsRewrite: false, validPayload: false }
@@ -106,13 +115,14 @@ export const localStorageBudgetStorage: BudgetStorage = {
     const { items, needsRewrite, validPayload } = extractRawItems(parsed)
     if (!validPayload) return []
 
+    const validExpenseIds = getValidExpenseIds()
     let dirty = needsRewrite
     const usedIds = new Set<string>()
     const usedMonthCategories = new Set<string>()
     const budgets: Budget[] = []
 
     for (const item of items) {
-      if (!isValidBudget(item)) {
+      if (!isValidBudget(item, validExpenseIds)) {
         dirty = true
         continue
       }

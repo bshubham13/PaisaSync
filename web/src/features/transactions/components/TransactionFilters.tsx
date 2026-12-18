@@ -1,11 +1,12 @@
 import { Search } from 'lucide-react'
 
-export type FilterId = 'all' | 'income' | 'expense'
+export type FilterId = 'all' | 'income' | 'expense' | 'transfer'
 
 const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'income', label: 'Income' },
   { id: 'expense', label: 'Expense' },
+  { id: 'transfer', label: 'Transfers' },
 ]
 
 interface TransactionFiltersProps {

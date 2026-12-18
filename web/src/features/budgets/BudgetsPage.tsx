@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, PiggyBank, Plus, Trash2 } from 'lucide-react'
 import { formatINR } from '../../lib/format'
-import { categoryMeta } from '../../lib/categoryMeta'
+import { categoryIcon } from '../../lib/categoryMeta'
+import { BUILT_IN_CATEGORIES, resolveCategory } from '../../lib/categoryCatalog'
 import { deriveBudgetProgress, summarizeBudgets } from '../../lib/budgetProgress'
 import type { MockTransaction } from '../dashboard/mockData'
+import type { Category } from '../categories/types'
 import type { Budget, BudgetStatus } from './types'
 import { BudgetForm, type BudgetFormValues } from './components/BudgetForm'
 import { DeleteBudgetDialog } from './components/DeleteBudgetDialog'
@@ -53,6 +55,7 @@ const STATUS_STYLE: Record<BudgetStatus, { label: string; badgeClass: string; ba
 interface BudgetsPageProps {
   budgets: Budget[]
   transactions: MockTransaction[]
+  categories?: readonly Category[]
   onAddBudget: (values: BudgetFormValues) => void
   onUpdateBudget: (id: string, values: BudgetFormValues) => void
   onDeleteBudget: (id: string) => void
@@ -62,6 +65,7 @@ interface BudgetsPageProps {
 export function BudgetsPage({
   budgets,
   transactions,
+  categories = BUILT_IN_CATEGORIES,
   onAddBudget,
   onUpdateBudget,
   onDeleteBudget,
@@ -165,7 +169,12 @@ export function BudgetsPage({
                 style={{ width: `${Math.min(summary.percentUsed, 100)}%` }}
                 role="progressbar"
                 aria-label="Overall monthly budget usage"
-                aria-valuenow={Math.round(summary.percentUsed)}
+                aria-valuenow={
+                  Number.isFinite(summary.percentUsed)
+                    ? Math.max(0, Math.min(Math.round(summary.percentUsed), 100))
+                    : 0
+                }
+                aria-valuetext={`${(Number.isFinite(summary.percentUsed) && summary.percentUsed >= 0 ? summary.percentUsed : 0).toFixed(1)}% used`}
                 aria-valuemin={0}
                 aria-valuemax={100}
               />
@@ -211,8 +220,8 @@ export function BudgetsPage({
       ) : (
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {progress.map((item) => {
-            const meta = categoryMeta(item.category)
-            const Icon = meta.icon
+            const resolved = resolveCategory(item.category, categories)
+            const Icon = categoryIcon(resolved.iconKey)
             const style = STATUS_STYLE[item.status]
             const over = item.remaining < 0
 
@@ -225,14 +234,14 @@ export function BudgetsPage({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-xl ${meta.accentClass}`}
+                        className={`grid size-10 shrink-0 place-items-center rounded-xl ${resolved.accentClass}`}
                         aria-hidden="true"
                       >
                         <Icon className="size-4" />
                       </span>
                       <div className="min-w-0">
                         <h3 className="truncate text-base font-medium text-foreground">
-                          {item.category}
+                          {resolved.name}
                         </h3>
                         <p className="text-xs text-faint">
                           {item.transactionCount}{' '}
@@ -261,7 +270,12 @@ export function BudgetsPage({
                       style={{ width: `${Math.min(item.percentUsed, 100)}%` }}
                       role="progressbar"
                       aria-label={`${item.category} budget usage`}
-                      aria-valuenow={Math.round(item.percentUsed)}
+                      aria-valuenow={
+                        Number.isFinite(item.percentUsed)
+                          ? Math.max(0, Math.min(Math.round(item.percentUsed), 100))
+                          : 0
+                      }
+                      aria-valuetext={`${(Number.isFinite(item.percentUsed) && item.percentUsed >= 0 ? item.percentUsed : 0).toFixed(1)}% used`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                     />
@@ -289,7 +303,7 @@ export function BudgetsPage({
                   <button
                     type="button"
                     onClick={() => setDeletingId(item.id)}
-                    aria-label={`Delete ${item.category} budget`}
+                    aria-label={`Delete ${resolved.name} budget`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-neg/40 hover:bg-neg/10 hover:text-neg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -306,6 +320,7 @@ export function BudgetsPage({
         <BudgetForm
           defaultMonth={monthKey}
           existingBudgets={budgets}
+          categories={categories}
           onClose={() => setShowAdd(false)}
           onSubmit={(values) => {
             onAddBudget(values)
@@ -320,6 +335,7 @@ export function BudgetsPage({
           initial={editingBudget}
           defaultMonth={monthKey}
           existingBudgets={budgets}
+          categories={categories}
           onClose={() => setEditingId(null)}
           onSubmit={(values) => {
             onUpdateBudget(editingBudget.id, values)
@@ -332,6 +348,7 @@ export function BudgetsPage({
       {deletingBudget && (
         <DeleteBudgetDialog
           budget={deletingBudget}
+          categoryName={resolveCategory(deletingBudget.category, categories).name}
           monthLabel={monthLabel}
           onClose={() => setDeletingId(null)}
           onConfirm={(id) => {
