@@ -41,6 +41,8 @@ export interface Category {
   isArchived: boolean
   iconKey: CategoryIconKey
   accentClass: string
+  /** Optional server-derived usage flag (API mode); falls back to local check when omitted. */
+  inUse?: boolean
 }
 
 /** Display-safe resolved category returned by `resolveCategory()`. */
