@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Surfaces (Quiet Money warm charcoal ink) -->
+    <color name="ps_background">#0f1013</color>
+    <color name="ps_surface">#16181d</color>
+    <color name="ps_surface_2">#1a1d24</color>
+    <color name="ps_surface_3">#22262f</color>
+
+    <!-- Hairlines & separation -->
+    <color name="ps_border">#272b34</color>
+    <color name="ps_border_strong">#343b47</color>
+
+    <!-- Text -->
+    <color name="ps_foreground">#f5f5f3</color>
+    <color name="ps_muted">#a6abb4</color>
+    <color name="ps_faint">#6c7280</color>
+
+    <!-- Brand accent: ember gold -->
+    <color name="ps_accent">#e8b15c</color>
+    <color name="ps_accent_strong">#f2c679</color>
+    <color name="ps_accent_deep">#c88f3e</color>
+    <color name="ps_on_accent">#1a1508</color>
+
+    <!-- Semantic (money movement) -->
+    <color name="ps_pos">#34b58d</color>
+    <color name="ps_neg">#e06b5a</color>
+    <color name="ps_info">#8b96f5</color>
+    <color name="ps_warn">#e8a23c</color>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PaisaSync</string>
+
+    <string name="nav_overview">Overview</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_budgets">Budgets</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="retry">Retry</string>
+    <string name="loading">Loading…</string>
+    <string name="placeholder_subtitle">Backend integration arrives in upcoming Phase 12 stages.</string>
+</resources>
