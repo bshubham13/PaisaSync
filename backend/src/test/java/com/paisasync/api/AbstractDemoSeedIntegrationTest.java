@@ -31,8 +31,8 @@ abstract class AbstractDemoSeedIntegrationTest {
 
     @BeforeEach
     void cleanNonSeedTestData() {
-        String dbName = jdbcTemplate.queryForObject("SELECT DATABASE()", String.class);
-        assertThat(dbName).isNotEqualToIgnoringCase("paisasync");
+        TestDatabaseGuard.assertIsolatedTestDatabase(jdbcTemplate);
+        TestDatabaseGuard.cleanImportTablesIfPresent(jdbcTemplate);
 
         jdbcTemplate.update("DELETE FROM budgets");
         jdbcTemplate.update("DELETE FROM transactions");

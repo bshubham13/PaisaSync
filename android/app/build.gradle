@@ -17,12 +17,12 @@ def releaseApiBaseUrl = (project.findProperty('releaseApiBaseUrl')
 
 android {
     namespace 'com.paisasync.android'
-    compileSdk 33
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.paisasync.android'
         minSdk 26
-        targetSdk 33
+        targetSdk 36
         versionCode 1
         versionName '0.1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

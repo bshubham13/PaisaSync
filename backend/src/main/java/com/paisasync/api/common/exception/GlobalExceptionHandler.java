@@ -3,6 +3,7 @@ package com.paisasync.api.common.exception;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -91,6 +92,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         detail.setTitle("Bad Request");
         detail.setType(URI.create("https://paisasync.local/errors/invalid-parameter"));
         detail.setProperty("code", "invalid-parameter");
+        return detail;
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ProblemDetail handleConcurrencyFailure(ConcurrencyFailureException ex) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Workspace was modified concurrently; please retry"
+        );
+        detail.setTitle("Conflict");
+        detail.setType(URI.create("https://paisasync.local/errors/concurrent-modification"));
+        detail.setProperty("code", "concurrent-modification");
         return detail;
     }
 
