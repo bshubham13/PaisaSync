@@ -7,12 +7,14 @@ import com.paisasync.android.core.network.ApiError;
 import com.paisasync.android.core.network.UiState;
 import com.paisasync.android.data.remote.dto.TransactionRequestDto;
 import com.paisasync.android.data.repository.AccountRepository;
+import com.paisasync.android.data.repository.AnalyticsRepository;
 import com.paisasync.android.data.repository.CategoryRepository;
 import com.paisasync.android.data.repository.RequestHandle;
 import com.paisasync.android.data.repository.ResultCallback;
 import com.paisasync.android.data.repository.TransactionRepository;
 import com.paisasync.android.domain.model.Account;
 import com.paisasync.android.domain.model.Category;
+import com.paisasync.android.domain.model.FinancialOverview;
 import com.paisasync.android.domain.model.Transaction;
 import com.paisasync.android.domain.model.TransactionPage;
 import java.util.ArrayList;
@@ -23,14 +25,41 @@ import java.util.Map;
 
 public class TransactionsViewModel extends ViewModel {
 
+    public static final class SummaryMetrics {
+        private final long totalCount;
+        private final Long incomePaise;
+        private final Long expensesPaise;
+
+        public SummaryMetrics(long totalCount, Long incomePaise, Long expensesPaise) {
+            this.totalCount = totalCount;
+            this.incomePaise = incomePaise;
+            this.expensesPaise = expensesPaise;
+        }
+
+        public long getTotalCount() {
+            return totalCount;
+        }
+
+        public Long getIncomePaise() {
+            return incomePaise;
+        }
+
+        public Long getExpensesPaise() {
+            return expensesPaise;
+        }
+    }
+
     private final TransactionRepository transactionRepository;
     private final AccountRepository accountRepository;
     private final CategoryRepository categoryRepository;
+    private final AnalyticsRepository analyticsRepository;
 
     private final MutableLiveData<UiState<List<Transaction>>> state = new MutableLiveData<>();
     private final MutableLiveData<List<Account>> accounts = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<Category>> categories = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<String> selectedFilter = new MutableLiveData<>(null);
+    private final MutableLiveData<String> searchQuery = new MutableLiveData<>(null);
+    private final MutableLiveData<SummaryMetrics> summaryMetrics = new MutableLiveData<>();
     private final MutableLiveData<Boolean> hasNext = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> loadingMore = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> mutationInProgress = new MutableLiveData<>(false);
@@ -38,23 +67,38 @@ public class TransactionsViewModel extends ViewModel {
 
     private final List<Transaction> loadedItems = new ArrayList<>();
     private int currentPage = 0;
+    private long latestTotalElements = 0L;
+    private boolean latestHasNext = false;
+    private FinancialOverview allTimeOverview;
 
     private long txLoadGeneration = 0L;
     private long accountsLoadGeneration = 0L;
     private long categoriesLoadGeneration = 0L;
+    private long overviewLoadGeneration = 0L;
 
     private RequestHandle activeTxHandle;
     private RequestHandle activeAccountsHandle;
     private RequestHandle activeCategoriesHandle;
+    private RequestHandle activeOverviewHandle;
 
     public TransactionsViewModel(
             TransactionRepository transactionRepository,
             AccountRepository accountRepository,
             CategoryRepository categoryRepository
     ) {
+        this(transactionRepository, accountRepository, categoryRepository, null);
+    }
+
+    public TransactionsViewModel(
+            TransactionRepository transactionRepository,
+            AccountRepository accountRepository,
+            CategoryRepository categoryRepository,
+            AnalyticsRepository analyticsRepository
+    ) {
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.categoryRepository = categoryRepository;
+        this.analyticsRepository = analyticsRepository;
     }
 
     public LiveData<UiState<List<Transaction>>> getState() {
@@ -71,6 +115,18 @@ public class TransactionsViewModel extends ViewModel {
 
     public LiveData<String> getSelectedFilter() {
         return selectedFilter;
+    }
+
+    public LiveData<String> getSearchQuery() {
+        return searchQuery;
+    }
+
+    public String getCurrentSearchQuery() {
+        return searchQuery.getValue();
+    }
+
+    public LiveData<SummaryMetrics> getSummaryMetrics() {
+        return summaryMetrics;
     }
 
     public String getCurrentFilter() {
@@ -111,15 +167,31 @@ public class TransactionsViewModel extends ViewModel {
         loadFirstPage();
     }
 
+    public void setSearchQuery(String query) {
+        String normalized = normalizeQuery(query);
+        String current = searchQuery.getValue();
+        if ((normalized == null && current == null) || (normalized != null && normalized.equals(current))) {
+            return;
+        }
+        searchQuery.setValue(normalized);
+        loadFirstPage();
+    }
+
     public void restoreFilterWithoutReload(String classification) {
         selectedFilter.setValue(normalizeFilter(classification));
     }
 
-    /** Initial load or full refresh: reloads transactions (page 0), accounts, and categories. */
+    public void restoreFiltersWithoutReload(String classification, String query) {
+        selectedFilter.setValue(normalizeFilter(classification));
+        searchQuery.setValue(normalizeQuery(query));
+    }
+
+    /** Initial load or full refresh: reloads transactions (page 0), accounts, categories, and overview. */
     public void refreshAll() {
         loadFirstPage();
         refreshAccounts();
         refreshCategories();
+        refreshOverviewTotals();
     }
 
     public void loadFirstPage() {
@@ -127,6 +199,9 @@ public class TransactionsViewModel extends ViewModel {
         activeTxHandle = null;
         final long requestId = ++txLoadGeneration;
         currentPage = 0;
+        latestTotalElements = 0L;
+        latestHasNext = false;
+        summaryMetrics.setValue(null);
         loadingMore.setValue(false);
         hasNext.setValue(false);
         state.setValue(UiState.loading());
@@ -137,7 +212,7 @@ public class TransactionsViewModel extends ViewModel {
                 null,
                 null,
                 null,
-                null,
+                searchQuery.getValue(),
                 0,
                 TransactionRepository.DEFAULT_PAGE_SIZE,
                 TransactionRepository.DEFAULT_SORT,
@@ -152,9 +227,13 @@ public class TransactionsViewModel extends ViewModel {
                         if (data != null && data.getItems() != null) {
                             loadedItems.addAll(data.getItems());
                             currentPage = data.getPage();
-                            hasNext.setValue(data.isHasNext());
+                            latestTotalElements = data.getTotalElements();
+                            latestHasNext = data.isHasNext();
+                            hasNext.setValue(latestHasNext);
                         } else {
                             currentPage = 0;
+                            latestTotalElements = 0L;
+                            latestHasNext = false;
                             hasNext.setValue(false);
                         }
                         if (loadedItems.isEmpty()) {
@@ -162,6 +241,7 @@ public class TransactionsViewModel extends ViewModel {
                         } else {
                             state.setValue(UiState.success(new ArrayList<>(loadedItems)));
                         }
+                        recomputeSummaryMetrics();
                     }
 
                     @Override
@@ -170,7 +250,10 @@ public class TransactionsViewModel extends ViewModel {
                             return;
                         }
                         activeTxHandle = null;
+                        latestTotalElements = 0L;
+                        latestHasNext = false;
                         hasNext.setValue(false);
+                        summaryMetrics.setValue(null);
                         state.setValue(UiState.error(error.getMessage()));
                     }
                 }
@@ -191,7 +274,7 @@ public class TransactionsViewModel extends ViewModel {
                 null,
                 null,
                 null,
-                null,
+                searchQuery.getValue(),
                 nextPage,
                 TransactionRepository.DEFAULT_PAGE_SIZE,
                 TransactionRepository.DEFAULT_SORT,
@@ -206,8 +289,11 @@ public class TransactionsViewModel extends ViewModel {
                         if (data != null) {
                             appendUnique(data.getItems());
                             currentPage = data.getPage();
-                            hasNext.setValue(data.isHasNext());
+                            latestTotalElements = data.getTotalElements();
+                            latestHasNext = data.isHasNext();
+                            hasNext.setValue(latestHasNext);
                         } else {
+                            latestHasNext = false;
                             hasNext.setValue(false);
                         }
                         if (loadedItems.isEmpty()) {
@@ -215,6 +301,7 @@ public class TransactionsViewModel extends ViewModel {
                         } else {
                             state.setValue(UiState.success(new ArrayList<>(loadedItems)));
                         }
+                        recomputeSummaryMetrics();
                     }
 
                     @Override
@@ -366,6 +453,94 @@ public class TransactionsViewModel extends ViewModel {
         loadedItems.addAll(byId.values());
     }
 
+    private void refreshOverviewTotals() {
+        if (analyticsRepository == null) {
+            return;
+        }
+        cancelHandle(activeOverviewHandle);
+        activeOverviewHandle = null;
+        final long requestId = ++overviewLoadGeneration;
+        activeOverviewHandle = analyticsRepository.getOverview(
+                AnalyticsRepository.TIMEFRAME_ALL,
+                new ResultCallback<FinancialOverview>() {
+                    @Override
+                    public void onSuccess(FinancialOverview data) {
+                        if (requestId != overviewLoadGeneration) {
+                            return;
+                        }
+                        activeOverviewHandle = null;
+                        allTimeOverview = data;
+                        recomputeSummaryMetrics();
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        if (requestId != overviewLoadGeneration) {
+                            return;
+                        }
+                        activeOverviewHandle = null;
+                        allTimeOverview = null;
+                        recomputeSummaryMetrics();
+                    }
+                }
+        );
+    }
+
+    private void recomputeSummaryMetrics() {
+        UiState<List<Transaction>> currentState = state.getValue();
+        if (currentState == null
+                || currentState.getStatus() == UiState.Status.LOADING
+                || currentState.getStatus() == UiState.Status.ERROR) {
+            summaryMetrics.setValue(null);
+            return;
+        }
+        String filter = selectedFilter.getValue();
+        String query = searchQuery.getValue();
+        if (Transaction.TRANSFER.equals(filter) || Transaction.LOAN_RECEIVED.equals(filter)) {
+            summaryMetrics.setValue(new SummaryMetrics(latestTotalElements, 0L, 0L));
+            return;
+        }
+        if (query == null) {
+            if (allTimeOverview == null) {
+                summaryMetrics.setValue(new SummaryMetrics(latestTotalElements, null, null));
+                return;
+            }
+            Long income = Transaction.EXPENSE.equals(filter) ? 0L : allTimeOverview.getIncomePaise();
+            Long expenses = Transaction.INCOME.equals(filter) ? 0L : allTimeOverview.getExpensesPaise();
+            summaryMetrics.setValue(new SummaryMetrics(latestTotalElements, income, expenses));
+            return;
+        }
+        if (latestHasNext) {
+            summaryMetrics.setValue(new SummaryMetrics(latestTotalElements, null, null));
+            return;
+        }
+        Long incomeSum = sumLoadedByClassification(Transaction.INCOME);
+        Long expenseSum = sumLoadedByClassification(Transaction.EXPENSE);
+        summaryMetrics.setValue(new SummaryMetrics(latestTotalElements, incomeSum, expenseSum));
+    }
+
+    private Long sumLoadedByClassification(String classification) {
+        long total = 0L;
+        for (Transaction tx : loadedItems) {
+            if (classification.equals(tx.getClassification())) {
+                try {
+                    total = Math.addExact(total, tx.getAmountPaise());
+                } catch (ArithmeticException ex) {
+                    return null;
+                }
+            }
+        }
+        return total;
+    }
+
+    private static String normalizeQuery(String query) {
+        if (query == null) {
+            return null;
+        }
+        String trimmed = query.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     private static String normalizeFilter(String classification) {
         if (Transaction.EXPENSE.equals(classification)
                 || Transaction.INCOME.equals(classification)
@@ -388,12 +563,15 @@ public class TransactionsViewModel extends ViewModel {
         txLoadGeneration++;
         accountsLoadGeneration++;
         categoriesLoadGeneration++;
+        overviewLoadGeneration++;
         cancelHandle(activeTxHandle);
         cancelHandle(activeAccountsHandle);
         cancelHandle(activeCategoriesHandle);
+        cancelHandle(activeOverviewHandle);
         activeTxHandle = null;
         activeAccountsHandle = null;
         activeCategoriesHandle = null;
+        activeOverviewHandle = null;
         endMutation();
     }
 }

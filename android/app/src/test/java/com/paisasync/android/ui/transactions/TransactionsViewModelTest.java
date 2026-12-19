@@ -3,6 +3,7 @@ package com.paisasync.android.ui.transactions;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -19,12 +20,14 @@ import com.paisasync.android.core.network.UiState;
 import com.paisasync.android.data.mapper.TransactionMapper;
 import com.paisasync.android.data.remote.dto.TransactionRequestDto;
 import com.paisasync.android.data.repository.AccountRepository;
+import com.paisasync.android.data.repository.AnalyticsRepository;
 import com.paisasync.android.data.repository.CategoryRepository;
 import com.paisasync.android.data.repository.RequestHandle;
 import com.paisasync.android.data.repository.ResultCallback;
 import com.paisasync.android.data.repository.TransactionRepository;
 import com.paisasync.android.domain.model.Account;
 import com.paisasync.android.domain.model.Category;
+import com.paisasync.android.domain.model.FinancialOverview;
 import com.paisasync.android.domain.model.Transaction;
 import com.paisasync.android.domain.model.TransactionPage;
 import java.util.ArrayList;
@@ -43,6 +46,7 @@ public class TransactionsViewModelTest {
     private TransactionRepository txRepository;
     private AccountRepository accountRepository;
     private CategoryRepository categoryRepository;
+    private AnalyticsRepository analyticsRepository;
     private TransactionsViewModel viewModel;
 
     @Before
@@ -50,7 +54,13 @@ public class TransactionsViewModelTest {
         txRepository = mock(TransactionRepository.class);
         accountRepository = mock(AccountRepository.class);
         categoryRepository = mock(CategoryRepository.class);
-        viewModel = new TransactionsViewModel(txRepository, accountRepository, categoryRepository);
+        analyticsRepository = mock(AnalyticsRepository.class);
+        viewModel = new TransactionsViewModel(
+                txRepository,
+                accountRepository,
+                categoryRepository,
+                analyticsRepository
+        );
     }
 
     @Test
@@ -281,5 +291,207 @@ public class TransactionsViewModelTest {
                 Transaction.TRANSFER.equals(cls) ? "a2" : null,
                 null
         );
+    }
+
+    @Test
+    public void searchQueryResetsToPageZeroAndCancelsStaleResponses() {
+        RequestHandle firstSearchHandle = mock(RequestHandle.class);
+        List<ResultCallback<TransactionPage>> firstCallbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            firstCallbacks.add(invocation.getArgument(9));
+            return firstSearchHandle;
+        }).when(txRepository).listTransactions(
+                any(), any(), any(), any(), any(), eq("Org"), eq(0), anyInt(), any(), any()
+        );
+
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Collections.singletonList(sampleTx("tx-2", Transaction.EXPENSE, 1000L)),
+                    0, 20, 1L, 1, false, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                any(), any(), any(), any(), any(), eq("100%"), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.setSearchQuery("  Org  ");
+        assertEquals("Org", viewModel.getCurrentSearchQuery());
+
+        // Rapid change cancels previous search and ignores stale response
+        viewModel.setSearchQuery("100%");
+        verify(firstSearchHandle).cancel();
+        assertEquals("100%", viewModel.getCurrentSearchQuery());
+
+        firstCallbacks.get(0).onSuccess(new TransactionPage(
+                Collections.singletonList(sampleTx("tx-old", Transaction.EXPENSE, 9999L)),
+                0, 20, 1L, 1, false, false
+        ));
+
+        List<Transaction> items = viewModel.getState().getValue().getData();
+        assertEquals(1, items.size());
+        assertEquals("tx-2", items.get(0).getId());
+    }
+
+    @Test
+    public void summaryMetricsUseOverviewWhenUnfilteredAndHidePartialTotalsWhenPaginated() {
+        doAnswer(invocation -> {
+            ResultCallback<FinancialOverview> cb = invocation.getArgument(1);
+            cb.onSuccess(new FinancialOverview(50000L, 12000L, 38000L, 76.0, 10L));
+            return null;
+        }).when(analyticsRepository).getOverview(eq(AnalyticsRepository.TIMEFRAME_ALL), any());
+
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Collections.singletonList(sampleTx("tx-1", Transaction.EXPENSE, 12000L)),
+                    0, 20, 25L, 2, true, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), isNull(), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.refreshAll();
+        TransactionsViewModel.SummaryMetrics unfiltered = viewModel.getSummaryMetrics().getValue();
+        assertNotNull(unfiltered);
+        assertEquals(25L, unfiltered.getTotalCount());
+        assertEquals(Long.valueOf(50000L), unfiltered.getIncomePaise());
+        assertEquals(Long.valueOf(12000L), unfiltered.getExpensesPaise());
+
+        // Search with hasNext == true must NOT show partial-page income/expenses
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Collections.singletonList(sampleTx("tx-1", Transaction.EXPENSE, 1000L)),
+                    0, 20, 21L, 2, true, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), eq("Organic"), eq(0), anyInt(), any(), any()
+        );
+        viewModel.setSearchQuery("Organic");
+        TransactionsViewModel.SummaryMetrics partial = viewModel.getSummaryMetrics().getValue();
+        assertNotNull(partial);
+        assertEquals(21L, partial.getTotalCount());
+        assertNull(partial.getIncomePaise());
+        assertNull(partial.getExpensesPaise());
+
+        // Search with hasNext == false sums complete loadedItems and excludes TRANSFER/LOAN_RECEIVED
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Arrays.asList(
+                            sampleTx("tx-1", Transaction.EXPENSE, 1000L),
+                            sampleTx("tx-2", Transaction.INCOME, 2500L),
+                            sampleTx("tx-3", Transaction.TRANSFER, 9000L),
+                            sampleTx("tx-4", Transaction.LOAN_RECEIVED, 8000L)
+                    ),
+                    0, 20, 4L, 1, false, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), eq("Complete"), eq(0), anyInt(), any(), any()
+        );
+        viewModel.setSearchQuery("Complete");
+        TransactionsViewModel.SummaryMetrics complete = viewModel.getSummaryMetrics().getValue();
+        assertNotNull(complete);
+        assertEquals(4L, complete.getTotalCount());
+        assertEquals(Long.valueOf(2500L), complete.getIncomePaise());
+        assertEquals(Long.valueOf(1000L), complete.getExpensesPaise());
+
+        // Transfer filter sets income & expenses to 0
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(Collections.emptyList(), 0, 20, 0L, 0, false, false));
+            return null;
+        }).when(txRepository).listTransactions(
+                eq(Transaction.TRANSFER), any(), any(), any(), any(), eq("Complete"), eq(0), anyInt(), any(), any()
+        );
+        viewModel.setClassificationFilter(Transaction.TRANSFER);
+        TransactionsViewModel.SummaryMetrics transfer = viewModel.getSummaryMetrics().getValue();
+        assertNotNull(transfer);
+        assertEquals(Long.valueOf(0L), transfer.getIncomePaise());
+        assertEquals(Long.valueOf(0L), transfer.getExpensesPaise());
+    }
+
+    @Test
+    public void summaryMetricsClearedWhenLoadFirstPageFailsAndRestoredOnRetry() {
+        doAnswer(invocation -> {
+            ResultCallback<FinancialOverview> cb = invocation.getArgument(1);
+            cb.onSuccess(new FinancialOverview(50000L, 12000L, 38000L, 76.0, 10L));
+            return null;
+        }).when(analyticsRepository).getOverview(eq(AnalyticsRepository.TIMEFRAME_ALL), any());
+
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Collections.singletonList(sampleTx("tx-1", Transaction.EXPENSE, 12000L)),
+                    0, 20, 1L, 1, false, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), isNull(), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.refreshAll();
+        assertNotNull(viewModel.getSummaryMetrics().getValue());
+
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onError(new ApiError(500, "Server Error", "Search failed", "server-error", null));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), eq("fail"), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.setSearchQuery("fail");
+        assertEquals(UiState.Status.ERROR, viewModel.getState().getValue().getStatus());
+        assertNull(viewModel.getSummaryMetrics().getValue());
+
+        // Retry succeeds and restores summary metrics
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onSuccess(new TransactionPage(
+                    Collections.singletonList(sampleTx("tx-2", Transaction.EXPENSE, 2000L)),
+                    0, 20, 1L, 1, false, false
+            ));
+            return null;
+        }).when(txRepository).listTransactions(
+                isNull(), any(), any(), any(), any(), eq("fail"), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.refreshAll();
+        TransactionsViewModel.SummaryMetrics retried = viewModel.getSummaryMetrics().getValue();
+        assertNotNull(retried);
+        assertEquals(1L, retried.getTotalCount());
+        assertEquals(Long.valueOf(2000L), retried.getExpensesPaise());
+    }
+
+    @Test
+    public void lateOverviewCallbackDoesNotRestoreSummaryMetricsAfterTransactionError() {
+        List<ResultCallback<FinancialOverview>> overviewCallbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            overviewCallbacks.add(invocation.getArgument(1));
+            return null;
+        }).when(analyticsRepository).getOverview(eq(AnalyticsRepository.TIMEFRAME_ALL), any());
+
+        doAnswer(invocation -> {
+            ResultCallback<TransactionPage> cb = invocation.getArgument(9);
+            cb.onError(new ApiError(500, "Server Error", "List failed", "server-error", null));
+            return null;
+        }).when(txRepository).listTransactions(
+                any(), any(), any(), any(), any(), any(), eq(0), anyInt(), any(), any()
+        );
+
+        viewModel.refreshAll();
+        assertEquals(UiState.Status.ERROR, viewModel.getState().getValue().getStatus());
+        assertNull(viewModel.getSummaryMetrics().getValue());
+        assertEquals(1, overviewCallbacks.size());
+
+        // Late overview success arrives after listTransactions already entered ERROR
+        overviewCallbacks.get(0).onSuccess(new FinancialOverview(50000L, 12000L, 38000L, 76.0, 10L));
+        assertEquals(UiState.Status.ERROR, viewModel.getState().getValue().getStatus());
+        assertNull(viewModel.getSummaryMetrics().getValue());
     }
 }

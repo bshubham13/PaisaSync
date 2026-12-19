@@ -3,9 +3,15 @@ package com.paisasync.android.ui.transactions;
 import android.app.DatePickerDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
@@ -24,6 +30,7 @@ import com.paisasync.android.core.network.UiState;
 import com.paisasync.android.data.mapper.TransactionMapper;
 import com.paisasync.android.data.remote.dto.TransactionRequestDto;
 import com.paisasync.android.data.repository.AccountRepository;
+import com.paisasync.android.data.repository.AnalyticsRepository;
 import com.paisasync.android.data.repository.CategoryRepository;
 import com.paisasync.android.data.repository.TransactionRepository;
 import com.paisasync.android.databinding.DialogTransactionFormBinding;
@@ -33,6 +40,7 @@ import com.paisasync.android.domain.model.Category;
 import com.paisasync.android.domain.model.Transaction;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -42,6 +50,8 @@ import java.util.Locale;
 public class TransactionsFragment extends Fragment {
 
     private static final String STATE_FILTER = "selected_tx_filter";
+    private static final String STATE_SEARCH_QUERY = "selected_tx_search_query";
+    private static final long SEARCH_DEBOUNCE_MS = 300L;
     private static final String[] CLASSIFICATIONS = {
             Transaction.EXPENSE,
             Transaction.INCOME,
@@ -59,6 +69,10 @@ public class TransactionsFragment extends Fragment {
     private TransactionsViewModel viewModel;
     private TransactionsAdapter adapter;
     private boolean suppressingChipCallback = false;
+    private boolean suppressingSearchCallback = false;
+    private final Handler searchHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSearchRunnable;
+    private TextWatcher searchTextWatcher;
 
     @Nullable
     @Override
@@ -79,18 +93,22 @@ public class TransactionsFragment extends Fragment {
         TransactionRepository txRepo = app.getTransactionRepository();
         AccountRepository accRepo = app.getAccountRepository();
         CategoryRepository catRepo = app.getCategoryRepository();
+        AnalyticsRepository analyticsRepo = app.getAnalyticsRepository();
 
         viewModel = new ViewModelProvider(this, new ViewModelProvider.Factory() {
             @NonNull
             @Override
             @SuppressWarnings("unchecked")
             public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
-                return (T) new TransactionsViewModel(txRepo, accRepo, catRepo);
+                return (T) new TransactionsViewModel(txRepo, accRepo, catRepo, analyticsRepo);
             }
         }).get(TransactionsViewModel.class);
 
         if (savedInstanceState != null && viewModel.getState().getValue() == null) {
-            viewModel.restoreFilterWithoutReload(savedInstanceState.getString(STATE_FILTER, null));
+            viewModel.restoreFiltersWithoutReload(
+                    savedInstanceState.getString(STATE_FILTER, null),
+                    savedInstanceState.getString(STATE_SEARCH_QUERY, null)
+            );
         }
 
         adapter = new TransactionsAdapter(new TransactionsAdapter.TransactionActionListener() {
@@ -109,6 +127,7 @@ public class TransactionsFragment extends Fragment {
         binding.transactionsRecycler.setAdapter(adapter);
 
         syncChipWithFilter(viewModel.getCurrentFilter());
+        setupSearchControls();
         binding.filterChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (suppressingChipCallback || checkedIds.isEmpty()) {
                 return;
@@ -133,6 +152,7 @@ public class TransactionsFragment extends Fragment {
         binding.addTransactionFab.setOnClickListener(v -> showTransactionDialog(null));
 
         viewModel.getSelectedFilter().observe(getViewLifecycleOwner(), this::syncChipWithFilter);
+        viewModel.getSummaryMetrics().observe(getViewLifecycleOwner(), this::renderSummaryMetrics);
         viewModel.getAccounts().observe(getViewLifecycleOwner(), accs ->
                 adapter.updateLookups(accs, viewModel.getCategories().getValue()));
         viewModel.getCategories().observe(getViewLifecycleOwner(), cats ->
@@ -162,7 +182,112 @@ public class TransactionsFragment extends Fragment {
         super.onSaveInstanceState(outState);
         if (viewModel != null) {
             outState.putString(STATE_FILTER, viewModel.getCurrentFilter());
+            outState.putString(STATE_SEARCH_QUERY, viewModel.getCurrentSearchQuery());
         }
+    }
+
+    private void setupSearchControls() {
+        binding.etSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                cancelPendingSearch();
+                String text = binding.etSearch.getText() != null
+                        ? binding.etSearch.getText().toString()
+                        : "";
+                viewModel.setSearchQuery(text);
+                return true;
+            }
+            return false;
+        });
+
+        binding.btnClearSearch.setOnClickListener(v -> {
+            cancelPendingSearch();
+            suppressingSearchCallback = true;
+            binding.etSearch.setText("");
+            suppressingSearchCallback = false;
+            updateClearSearchVisibility(null);
+            viewModel.setSearchQuery(null);
+        });
+    }
+
+    @Override
+    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        if (binding == null) {
+            return;
+        }
+        String existingQuery = viewModel.getCurrentSearchQuery();
+        String desired = existingQuery != null ? existingQuery : "";
+        String currentText = binding.etSearch.getText() != null
+                ? binding.etSearch.getText().toString()
+                : "";
+        if (!desired.equals(currentText)) {
+            suppressingSearchCallback = true;
+            binding.etSearch.setText(desired);
+            suppressingSearchCallback = false;
+        }
+        updateClearSearchVisibility(desired);
+
+        if (searchTextWatcher != null) {
+            binding.etSearch.removeTextChangedListener(searchTextWatcher);
+        }
+        searchTextWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (suppressingSearchCallback) {
+                    return;
+                }
+                String text = s != null ? s.toString() : "";
+                updateClearSearchVisibility(text);
+                cancelPendingSearch();
+                pendingSearchRunnable = () -> viewModel.setSearchQuery(text);
+                searchHandler.postDelayed(pendingSearchRunnable, SEARCH_DEBOUNCE_MS);
+            }
+        };
+        binding.etSearch.addTextChangedListener(searchTextWatcher);
+    }
+
+    private void updateClearSearchVisibility(@Nullable String query) {
+        if (binding == null) {
+            return;
+        }
+        boolean hasText = query != null && !query.trim().isEmpty();
+        binding.btnClearSearch.setVisibility(hasText ? View.VISIBLE : View.GONE);
+    }
+
+    private void cancelPendingSearch() {
+        if (pendingSearchRunnable != null) {
+            searchHandler.removeCallbacks(pendingSearchRunnable);
+            pendingSearchRunnable = null;
+        }
+    }
+
+    private void renderSummaryMetrics(@Nullable TransactionsViewModel.SummaryMetrics metrics) {
+        if (binding == null) {
+            return;
+        }
+        if (metrics == null) {
+            binding.summaryMetricsRow.setVisibility(View.GONE);
+            return;
+        }
+        binding.summaryMetricsRow.setVisibility(View.VISIBLE);
+        NumberFormat intFmt = NumberFormat.getIntegerInstance(new Locale("en", "IN"));
+        binding.tvSummaryCount.setText(intFmt.format(metrics.getTotalCount()));
+        binding.tvSummaryIncome.setText(
+                metrics.getIncomePaise() != null ? MoneyFormat.formatPaise(metrics.getIncomePaise()) : "—"
+        );
+        binding.tvSummaryExpenses.setText(
+                metrics.getExpensesPaise() != null ? MoneyFormat.formatPaise(metrics.getExpensesPaise()) : "—"
+        );
     }
 
     private void syncChipWithFilter(@Nullable String filter) {
@@ -540,6 +665,11 @@ public class TransactionsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        cancelPendingSearch();
+        if (binding != null && searchTextWatcher != null) {
+            binding.etSearch.removeTextChangedListener(searchTextWatcher);
+            searchTextWatcher = null;
+        }
         super.onDestroyView();
         binding = null;
     }

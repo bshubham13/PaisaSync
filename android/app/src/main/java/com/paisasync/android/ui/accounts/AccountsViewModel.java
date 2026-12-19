@@ -45,6 +45,21 @@ public class AccountsViewModel extends ViewModel {
         message.setValue(null);
     }
 
+    public static Long safeSumBalances(List<Account> accounts) {
+        if (accounts == null) {
+            return 0L;
+        }
+        long total = 0L;
+        for (Account account : accounts) {
+            try {
+                total = Math.addExact(total, account.getBalancePaise());
+            } catch (ArithmeticException ex) {
+                return null;
+            }
+        }
+        return total;
+    }
+
     public void loadAccounts() {
         cancelActiveLoad();
         final long requestId = ++activeLoadGeneration;

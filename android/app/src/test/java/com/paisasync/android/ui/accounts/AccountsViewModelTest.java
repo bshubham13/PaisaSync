@@ -2,6 +2,7 @@ package com.paisasync.android.ui.accounts;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -17,6 +18,7 @@ import com.paisasync.android.data.repository.RequestHandle;
 import com.paisasync.android.data.repository.ResultCallback;
 import com.paisasync.android.domain.model.Account;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Before;
@@ -187,5 +189,20 @@ public class AccountsViewModelTest {
 
         callbacks.get(0).onError(new ApiError(500, "Error", "Failed", "server-error", null));
         assertEquals(Boolean.FALSE, viewModel.getMutationInProgress().getValue());
+    }
+
+    @Test
+    public void safeSumBalancesComputesTotalAndDetectsOverflow() {
+        assertEquals(Long.valueOf(0L), AccountsViewModel.safeSumBalances(Collections.emptyList()));
+        assertEquals(
+                Long.valueOf(4500L),
+                AccountsViewModel.safeSumBalances(Arrays.asList(
+                        new Account("1", "Search Bank", "bank", 10000L, 4500L, 4L)
+                ))
+        );
+        assertNull(AccountsViewModel.safeSumBalances(Arrays.asList(
+                new Account("1", "A", "bank", 0L, Long.MAX_VALUE, 0L),
+                new Account("2", "B", "cash", 0L, 1L, 0L)
+        )));
     }
 }

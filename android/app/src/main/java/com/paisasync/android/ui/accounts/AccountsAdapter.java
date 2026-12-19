@@ -1,11 +1,15 @@
 package com.paisasync.android.ui.accounts;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import com.paisasync.android.R;
 import com.paisasync.android.core.money.MoneyFormat;
 import com.paisasync.android.databinding.ItemAccountBinding;
 import com.paisasync.android.domain.model.Account;
@@ -69,15 +73,52 @@ public class AccountsAdapter extends ListAdapter<Account, AccountsAdapter.Accoun
         }
 
         void bind(Account account, AccountActionListener listener) {
+            Context context = binding.getRoot().getContext();
             binding.accountName.setText(account.getName());
             String typeLabel = formatType(account.getType());
             long txCount = account.getTransactionCount();
             String txLabel = txCount == 1 ? "1 tx" : txCount + " tx";
             binding.accountMeta.setText(typeLabel + " · " + txLabel);
             binding.accountBalance.setText(MoneyFormat.formatPaise(account.getBalancePaise()));
+            bindTypeIcon(context, account.getType());
 
             binding.editAccountBtn.setOnClickListener(v -> listener.onEditAccount(account));
             binding.deleteAccountBtn.setOnClickListener(v -> listener.onDeleteAccount(account));
+        }
+
+        private void bindTypeIcon(Context context, String rawType) {
+            String type = rawType != null ? rawType.toLowerCase(Locale.ROOT) : "";
+            int bgRes;
+            int iconRes;
+            int tintRes;
+            switch (type) {
+                case "savings":
+                    bgRes = R.drawable.bg_chip_pos;
+                    iconRes = R.drawable.ic_piggy_bank;
+                    tintRes = R.color.ps_pos;
+                    break;
+                case "wallet":
+                    bgRes = R.drawable.bg_chip_accent;
+                    iconRes = R.drawable.ic_wallet;
+                    tintRes = R.color.ps_accent;
+                    break;
+                case "cash":
+                    bgRes = R.drawable.bg_chip_muted;
+                    iconRes = R.drawable.ic_banknote;
+                    tintRes = R.color.ps_muted;
+                    break;
+                case "bank":
+                default:
+                    bgRes = R.drawable.bg_chip_info;
+                    iconRes = R.drawable.ic_landmark;
+                    tintRes = R.color.ps_info;
+                    break;
+            }
+            binding.accountIconChip.setBackgroundResource(bgRes);
+            binding.accountIcon.setImageResource(iconRes);
+            binding.accountIcon.setImageTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(context, tintRes))
+            );
         }
 
         private static String formatType(String type) {

@@ -104,6 +104,7 @@ public class AccountsFragment extends Fragment {
         binding.loadingBar.setVisibility(View.GONE);
         binding.emptyView.setVisibility(View.GONE);
         binding.errorView.setVisibility(View.GONE);
+        binding.accountsSummaryCard.setVisibility(View.GONE);
 
         if (state == null) {
             return;
@@ -113,10 +114,23 @@ public class AccountsFragment extends Fragment {
                 binding.loadingBar.setVisibility(View.VISIBLE);
                 break;
             case SUCCESS:
+                List<Account> accounts = state.getData();
+                int count = accounts != null ? accounts.size() : 0;
+                binding.accountsSummaryCard.setVisibility(View.VISIBLE);
+                binding.tvAccountsSummaryLabel.setText(
+                        "Total across " + count + (count == 1 ? " account" : " accounts")
+                );
+                Long total = AccountsViewModel.safeSumBalances(accounts);
+                binding.tvAccountsSummaryTotal.setText(
+                        total != null ? MoneyFormat.formatPaise(total) : "Unavailable"
+                );
                 binding.accountsRecycler.setVisibility(View.VISIBLE);
-                adapter.submitList(state.getData());
+                adapter.submitList(accounts);
                 break;
             case EMPTY:
+                binding.accountsSummaryCard.setVisibility(View.VISIBLE);
+                binding.tvAccountsSummaryLabel.setText("Total across 0 accounts");
+                binding.tvAccountsSummaryTotal.setText(MoneyFormat.formatPaise(0L));
                 adapter.submitList(null);
                 binding.accountsRecycler.setVisibility(View.GONE);
                 binding.emptyView.setVisibility(View.VISIBLE);
