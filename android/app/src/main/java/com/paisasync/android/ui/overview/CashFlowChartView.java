@@ -71,9 +71,14 @@ public class CashFlowChartView extends View {
     }
 
     public void setData(@Nullable List<MonthlyComparison> data) {
+        setData(data, 6);
+    }
+
+    public void setData(@Nullable List<MonthlyComparison> data, int maxBars) {
         items.clear();
-        if (data != null) {
-            int start = Math.max(0, data.size() - 6);
+        if (data != null && !data.isEmpty()) {
+            int limit = maxBars > 0 ? maxBars : data.size();
+            int start = Math.max(0, data.size() - limit);
             items.addAll(data.subList(start, data.size()));
         }
         invalidate();

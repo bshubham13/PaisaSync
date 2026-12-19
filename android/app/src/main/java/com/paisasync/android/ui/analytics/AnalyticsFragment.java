@@ -1,5 +1,6 @@
 package com.paisasync.android.ui.analytics;
 
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,6 +9,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
@@ -17,22 +19,26 @@ import com.paisasync.android.core.money.MoneyFormat;
 import com.paisasync.android.core.network.UiState;
 import com.paisasync.android.data.repository.AnalyticsRepository;
 import com.paisasync.android.databinding.FragmentAnalyticsBinding;
-import com.paisasync.android.databinding.ItemCategoryExpenseBinding;
-import com.paisasync.android.databinding.ItemMonthlyComparisonBinding;
+import com.paisasync.android.databinding.ItemOverviewCategoryBinding;
 import com.paisasync.android.domain.model.AnalyticsInsights;
 import com.paisasync.android.domain.model.CategoryExpense;
 import com.paisasync.android.domain.model.FinancialOverview;
-import com.paisasync.android.domain.model.MonthlyComparison;
 import com.paisasync.android.domain.model.SpendingTrend;
+import com.paisasync.android.ui.overview.SpendingDonutView;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Analytics screen displaying all six server-derived financial analytics views. */
+/** Analytics screen displaying all six server-derived financial analytics views with Web parity. */
 public class AnalyticsFragment extends Fragment {
 
     private static final String STATE_TIMEFRAME = "selected_analytics_timeframe";
-    private static final String SPINNER_PLACEHOLDER = "Select a specific month…";
+    private static final String SPINNER_PLACEHOLDER = "All / preset";
+    private static final DateTimeFormatter MONTH_OPTION_FORMAT =
+            DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
     private FragmentAnalyticsBinding binding;
     private AnalyticsViewModel viewModel;
@@ -125,7 +131,9 @@ public class AnalyticsFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        spinnerMonths = months != null ? new ArrayList<>(months) : new ArrayList<>();
+        List<String> reversed = months != null ? new ArrayList<>(months) : new ArrayList<>();
+        Collections.reverse(reversed);
+        spinnerMonths = reversed;
         if (spinnerMonths.isEmpty()) {
             binding.monthSpinner.setVisibility(View.GONE);
             return;
@@ -133,7 +141,9 @@ public class AnalyticsFragment extends Fragment {
         binding.monthSpinner.setVisibility(View.VISIBLE);
         List<String> labels = new ArrayList<>();
         labels.add(SPINNER_PLACEHOLDER);
-        labels.addAll(spinnerMonths);
+        for (String monthKey : spinnerMonths) {
+            labels.add(formatMonthOption(monthKey));
+        }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 requireContext(),
@@ -212,152 +222,180 @@ public class AnalyticsFragment extends Fragment {
         if (data == null) {
             return;
         }
-        LayoutInflater inflater = LayoutInflater.from(requireContext());
-
-        FinancialOverview ov = data.getOverview();
-        if (ov != null) {
-            binding.kpiIncome.setText("Income: " + MoneyFormat.formatPaise(ov.getIncomePaise()));
-            binding.kpiExpenses.setText("Expenses: " + MoneyFormat.formatPaise(ov.getExpensesPaise()));
-            binding.kpiSavings.setText("Savings: " + MoneyFormat.formatPaise(ov.getSavingsPaise()));
-            String rate = ov.getSavingsRate() != null
-                    ? String.format(Locale.ROOT, "%.1f%%", ov.getSavingsRate())
-                    : "—";
-            long count = ov.getTransactionCount();
-            binding.kpiMeta.setText("Savings rate: " + rate + " · " + count + (count == 1 ? " tx" : " tx"));
-        }
-
-        binding.categoriesContainer.removeAllViews();
-        if (data.getCategories().isEmpty()) {
-            addEmptySectionLabel(binding.categoriesContainer, "No expenses in this timeframe.");
-        } else {
-            for (CategoryExpense cat : data.getCategories()) {
-                ItemCategoryExpenseBinding row = ItemCategoryExpenseBinding.inflate(
-                        inflater,
-                        binding.categoriesContainer,
-                        false
-                );
-                row.catRowName.setText(cat.getCategoryName());
-                row.catRowValue.setText(String.format(
-                        Locale.ROOT,
-                        "%s (%.1f%%)",
-                        MoneyFormat.formatPaise(cat.getAmountPaise()),
-                        cat.getPercent()
-                ));
-                int progress = (int) Math.max(0L, Math.min(100L, Math.round(cat.getPercent())));
-                row.catRowProgress.setProgressCompat(progress, false);
-                binding.categoriesContainer.addView(row.getRoot());
-            }
-        }
-
-        binding.monthlyContainer.removeAllViews();
-        if (data.getMonthly().isEmpty()) {
-            addEmptySectionLabel(binding.monthlyContainer, "No monthly comparison data.");
-        } else {
-            long maxMonthly = 0L;
-            for (MonthlyComparison m : data.getMonthly()) {
-                maxMonthly = Math.max(maxMonthly, Math.max(m.getIncomePaise(), m.getExpensesPaise()));
-            }
-            for (MonthlyComparison m : data.getMonthly()) {
-                ItemMonthlyComparisonBinding row = ItemMonthlyComparisonBinding.inflate(
-                        inflater,
-                        binding.monthlyContainer,
-                        false
-                );
-                row.monthRowLabel.setText(m.getLabel());
-                row.monthRowTotals.setText(
-                        MoneyFormat.formatPaise(m.getIncomePaise())
-                                + " / "
-                                + MoneyFormat.formatPaise(m.getExpensesPaise())
-                );
-                int incomePct = maxMonthly > 0L ? (int) Math.round((m.getIncomePaise() * 100.0) / maxMonthly) : 0;
-                int expensePct = maxMonthly > 0L ? (int) Math.round((m.getExpensesPaise() * 100.0) / maxMonthly) : 0;
-                row.monthIncomeBar.setProgressCompat(Math.max(0, Math.min(100, incomePct)), false);
-                row.monthExpenseBar.setProgressCompat(Math.max(0, Math.min(100, expensePct)), false);
-                binding.monthlyContainer.addView(row.getRoot());
-            }
-        }
-
-        binding.trendContainer.removeAllViews();
-        SpendingTrend trend = data.getTrend();
-        if (trend != null && !trend.getPoints().isEmpty()) {
-            binding.trendTitle.setText("Spending trend (" + trend.getGranularity() + ")");
-            long maxTrend = 0L;
-            for (SpendingTrend.Point p : trend.getPoints()) {
-                maxTrend = Math.max(maxTrend, p.getExpensesPaise());
-            }
-            for (SpendingTrend.Point p : trend.getPoints()) {
-                ItemCategoryExpenseBinding row = ItemCategoryExpenseBinding.inflate(
-                        inflater,
-                        binding.trendContainer,
-                        false
-                );
-                row.catRowName.setText(p.getLabel());
-                row.catRowValue.setText(MoneyFormat.formatPaise(p.getExpensesPaise()));
-                int pct = maxTrend > 0L ? (int) Math.round((p.getExpensesPaise() * 100.0) / maxTrend) : 0;
-                row.catRowProgress.setProgressCompat(Math.max(0, Math.min(100, pct)), false);
-                binding.trendContainer.addView(row.getRoot());
-            }
-        } else {
-            binding.trendTitle.setText("Spending trend");
-            addEmptySectionLabel(binding.trendContainer, "No expense trend points in this timeframe.");
-        }
-
-        binding.insightsBody.setText(formatInsights(data.getInsights()));
+        bindOverviewKpis(data.getOverview());
+        bindMonthlyChart(data);
+        bindSpendingTrend(data.getTrend());
+        bindCategoryBreakdown(data.getCategories());
+        bindInsights(data.getInsights());
     }
 
-    private void addEmptySectionLabel(android.widget.LinearLayout container, String text) {
-        android.widget.TextView tv = new android.widget.TextView(requireContext());
-        tv.setText(text);
-        tv.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ps_muted));
-        tv.setTextSize(13f);
-        container.addView(tv);
-    }
-
-    private static String formatInsights(@Nullable AnalyticsInsights insights) {
-        if (insights == null) {
-            return "No insights available for this timeframe.";
+    private void bindOverviewKpis(@Nullable FinancialOverview ov) {
+        if (ov == null) {
+            binding.kpiIncome.setText("—");
+            binding.kpiExpenses.setText("—");
+            binding.kpiSavings.setText("—");
+            binding.kpiSavings.setTextColor(ContextCompat.getColor(requireContext(), R.color.ps_faint));
+            binding.kpiSavingsRate.setText("—");
+            binding.kpiSavingsRate.setTextColor(ContextCompat.getColor(requireContext(), R.color.ps_faint));
+            binding.kpiTxCount.setText("0 transactions");
+            return;
         }
-        StringBuilder sb = new StringBuilder();
-        if (insights.getTopCategory() != null) {
-            AnalyticsInsights.TopCategory top = insights.getTopCategory();
-            sb.append(String.format(
-                    Locale.ROOT,
-                    "Top category: %s (%s · %.1f%%)\n",
-                    top.getCategoryName(),
-                    MoneyFormat.formatPaise(top.getAmountPaise()),
-                    top.getPercent()
+        binding.kpiIncome.setText(MoneyFormat.formatPaise(ov.getIncomePaise()));
+        binding.kpiExpenses.setText(MoneyFormat.formatPaise(ov.getExpensesPaise()));
+
+        long savings = ov.getSavingsPaise();
+        binding.kpiSavings.setText(
+                savings < 0
+                        ? "−" + MoneyFormat.formatPaise(Math.abs(savings))
+                        : MoneyFormat.formatPaise(savings)
+        );
+        binding.kpiSavings.setTextColor(ContextCompat.getColor(
+                requireContext(),
+                savings >= 0 ? R.color.ps_pos : R.color.ps_neg
+        ));
+
+        Double rate = ov.getSavingsRate();
+        if (rate == null || !Double.isFinite(rate)) {
+            binding.kpiSavingsRate.setText("—");
+            binding.kpiSavingsRate.setTextColor(ContextCompat.getColor(requireContext(), R.color.ps_faint));
+        } else {
+            binding.kpiSavingsRate.setText(String.format(Locale.US, "%.1f%%", rate));
+            binding.kpiSavingsRate.setTextColor(ContextCompat.getColor(
+                    requireContext(),
+                    rate >= 0 ? R.color.ps_accent : R.color.ps_neg
             ));
         }
-        if (insights.getLargestExpense() != null) {
-            AnalyticsInsights.LargestExpense largest = insights.getLargestExpense();
-            String merchant = largest.getMerchant() != null ? largest.getMerchant() : "Expense";
-            sb.append("Largest expense: ")
-                    .append(merchant)
-                    .append(" — ")
-                    .append(MoneyFormat.formatPaise(largest.getAmountPaise()));
-            if (largest.getTxDate() != null) {
-                sb.append(" (").append(largest.getTxDate()).append(")");
-            }
-            sb.append('\n');
+
+        long count = ov.getTransactionCount();
+        binding.kpiTxCount.setText(count + (count == 1 ? " transaction" : " transactions"));
+    }
+
+    private void bindMonthlyChart(AnalyticsViewModel.AnalyticsData data) {
+        if (data.getMonthly().isEmpty()) {
+            binding.monthlyEmptyText.setVisibility(View.VISIBLE);
+            binding.monthlyCashFlowChart.setVisibility(View.GONE);
+        } else {
+            binding.monthlyEmptyText.setVisibility(View.GONE);
+            binding.monthlyCashFlowChart.setVisibility(View.VISIBLE);
+            binding.monthlyCashFlowChart.setData(data.getMonthly(), 12);
         }
-        sb.append("Average daily spend: ")
-                .append(MoneyFormat.formatPaise(insights.getAverageDailySpendPaise()))
-                .append(" across ")
-                .append(insights.getActiveSpendingDays())
-                .append(" active days");
-        if (insights.getMonthOverMonth() != null) {
-            AnalyticsInsights.MonthOverMonth mom = insights.getMonthOverMonth();
-            String deltaPct = mom.getDeltaPercent() != null
-                    ? String.format(Locale.ROOT, "%+.1f%%", mom.getDeltaPercent())
-                    : "—";
-            sb.append('\n')
-                    .append("Month-over-month: ")
-                    .append(MoneyFormat.formatPaise(mom.getDeltaAmountPaise()))
-                    .append(" (")
-                    .append(deltaPct)
-                    .append(')');
+    }
+
+    private void bindSpendingTrend(@Nullable SpendingTrend trend) {
+        if (trend == null || trend.getPoints().isEmpty()) {
+            binding.trendEmptyText.setVisibility(View.VISIBLE);
+            binding.spendingTrendChart.setVisibility(View.GONE);
+            binding.trendGranularityPill.setVisibility(View.GONE);
+            binding.trendSubtitle.setText("Expense movement");
+            return;
         }
-        return sb.toString();
+        binding.trendEmptyText.setVisibility(View.GONE);
+        binding.spendingTrendChart.setVisibility(View.VISIBLE);
+        binding.trendGranularityPill.setVisibility(View.VISIBLE);
+        String granularity = trend.getGranularity() != null ? trend.getGranularity() : "monthly";
+        boolean isDaily = "daily".equalsIgnoreCase(granularity);
+        binding.trendGranularityPill.setText(isDaily ? "Daily" : "Monthly");
+        binding.trendSubtitle.setText(isDaily ? "Daily expense movement" : "Monthly expense movement");
+        binding.spendingTrendChart.setData(trend.getPoints());
+    }
+
+    private void bindCategoryBreakdown(List<CategoryExpense> categories) {
+        binding.categoriesContainer.removeAllViews();
+        if (categories == null || categories.isEmpty()) {
+            binding.categoriesEmptyText.setVisibility(View.VISIBLE);
+            binding.categoriesContent.setVisibility(View.GONE);
+            return;
+        }
+        binding.categoriesEmptyText.setVisibility(View.GONE);
+        binding.categoriesContent.setVisibility(View.VISIBLE);
+        binding.analyticsDonut.setData(categories);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < categories.size(); i++) {
+            CategoryExpense cat = categories.get(i);
+            ItemOverviewCategoryBinding row =
+                    ItemOverviewCategoryBinding.inflate(inflater, binding.categoriesContainer, false);
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(SpendingDonutView.SLICE_COLORS[i % SpendingDonutView.SLICE_COLORS.length]);
+            row.vDot.setBackground(dot);
+            row.tvCategoryName.setText(cat.getCategoryName());
+            row.tvCategoryAmount.setText(MoneyFormat.formatPaise(cat.getAmountPaise()));
+            row.tvCategoryPercent.setText(String.format(Locale.US, "%.1f%%", cat.getPercent()));
+            binding.categoriesContainer.addView(row.getRoot());
+        }
+    }
+
+    private void bindInsights(@Nullable AnalyticsInsights insights) {
+        if (insights == null) {
+            binding.insightsEmptyText.setVisibility(View.VISIBLE);
+            binding.insightsContent.setVisibility(View.GONE);
+            return;
+        }
+        binding.insightsEmptyText.setVisibility(View.GONE);
+        binding.insightsContent.setVisibility(View.VISIBLE);
+
+        AnalyticsInsights.TopCategory top = insights.getTopCategory();
+        if (top != null) {
+            binding.insightTopCategoryValue.setText(top.getCategoryName());
+            binding.insightTopCategoryMeta.setText(
+                    MoneyFormat.formatPaise(top.getAmountPaise())
+                            + String.format(Locale.US, " · %.1f%%", top.getPercent())
+            );
+        } else {
+            binding.insightTopCategoryValue.setText("—");
+            binding.insightTopCategoryMeta.setText("");
+        }
+
+        AnalyticsInsights.LargestExpense largest = insights.getLargestExpense();
+        if (largest != null) {
+            String merchant = largest.getMerchant() != null && !largest.getMerchant().trim().isEmpty()
+                    ? largest.getMerchant().trim()
+                    : "Expense";
+            String label = largest.getTxDate() != null
+                    ? merchant + " (" + largest.getTxDate() + ")"
+                    : merchant;
+            binding.insightLargestExpenseValue.setText(label);
+            binding.insightLargestExpenseMeta.setText(MoneyFormat.formatPaise(largest.getAmountPaise()));
+        } else {
+            binding.insightLargestExpenseValue.setText("—");
+            binding.insightLargestExpenseMeta.setText("");
+        }
+
+        long days = insights.getActiveSpendingDays();
+        binding.insightAvgDailyValue.setText(MoneyFormat.formatPaise(insights.getAverageDailySpendPaise()));
+        binding.insightAvgDailyMeta.setText("Across " + days + (days == 1 ? " active day" : " active days"));
+
+        AnalyticsInsights.MonthOverMonth mom = insights.getMonthOverMonth();
+        if (mom != null) {
+            binding.dividerMom.setVisibility(View.VISIBLE);
+            binding.rowMonthOverMonth.setVisibility(View.VISIBLE);
+            long delta = mom.getDeltaAmountPaise();
+            binding.insightMomValue.setText(
+                    delta < 0
+                            ? "−" + MoneyFormat.formatPaise(Math.abs(delta))
+                            : (delta > 0 ? "+" + MoneyFormat.formatPaise(delta) : MoneyFormat.formatPaise(0L))
+            );
+            Double deltaPct = mom.getDeltaPercent();
+            binding.insightMomMeta.setText(
+                    deltaPct != null && Double.isFinite(deltaPct)
+                            ? String.format(Locale.US, "%+.1f%% vs previous month", deltaPct)
+                            : "—"
+            );
+        } else {
+            binding.dividerMom.setVisibility(View.GONE);
+            binding.rowMonthOverMonth.setVisibility(View.GONE);
+        }
+    }
+
+    static String formatMonthOption(@Nullable String monthKey) {
+        if (monthKey == null || monthKey.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            return YearMonth.parse(monthKey.trim()).format(MONTH_OPTION_FORMAT);
+        } catch (Exception ex) {
+            return monthKey;
+        }
     }
 
     @Override

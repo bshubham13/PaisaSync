@@ -12,7 +12,7 @@
         android:paddingStart="16dp"
         android:paddingTop="10dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="6dp"
+        android:paddingBottom="4dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -28,35 +28,35 @@
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="All" />
+                android:text="All time" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip3m"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="3M" />
+                android:text="3 months" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip6m"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="6M" />
+                android:text="6 months" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip12m"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="12M" />
+                android:text="12 months" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
     <Spinner
         android:id="@+id/monthSpinner"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="4dp"
@@ -76,6 +76,7 @@
                 android:id="@+id/contentScroll"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipToPadding="false"
                 android:fillViewport="true"
                 android:visibility="gone">
 
@@ -85,67 +86,218 @@
                     android:orientation="vertical"
                     android:padding="@dimen/ps_screen_padding">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <!-- 2x2 KPI Grid -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="@color/ps_surface"
-                        app:cardCornerRadius="@dimen/ps_radius_lg"
-                        app:strokeColor="@color/ps_border"
-                        app:strokeWidth="1dp">
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="16dp">
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="@color/ps_surface"
+                            app:cardCornerRadius="@dimen/ps_radius_lg"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/ps_border"
+                            app:strokeWidth="1dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Overview (Income &amp; Expense only)"
-                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                                android:textColor="@color/ps_muted" />
+                                android:orientation="vertical"
+                                android:padding="14dp">
 
-                            <TextView
-                                android:id="@+id/kpiIncome"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.04"
+                                    android:text="TOTAL INCOME"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/kpiIncome"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
+                                    android:textColor="@color/ps_pos"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Credits in period"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            app:cardBackgroundColor="@color/ps_surface"
+                            app:cardCornerRadius="@dimen/ps_radius_lg"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/ps_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
-                                android:textColor="@color/ps_pos" />
+                                android:orientation="vertical"
+                                android:padding="14dp">
 
-                            <TextView
-                                android:id="@+id/kpiExpenses"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.04"
+                                    android:text="TOTAL EXPENSES"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/kpiExpenses"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
+                                    android:textColor="@color/ps_foreground"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Debits only"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            app:cardBackgroundColor="@color/ps_surface"
+                            app:cardCornerRadius="@dimen/ps_radius_lg"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/ps_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
-                                android:textColor="@color/ps_neg" />
+                                android:orientation="vertical"
+                                android:padding="14dp">
 
-                            <TextView
-                                android:id="@+id/kpiSavings"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.04"
+                                    android:text="NET SAVINGS"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/kpiSavings"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
+                                    android:textColor="@color/ps_pos"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Income minus expenses"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            app:cardBackgroundColor="@color/ps_surface"
+                            app:cardCornerRadius="@dimen/ps_radius_lg"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/ps_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
-                                android:textColor="@color/ps_foreground" />
+                                android:orientation="vertical"
+                                android:padding="14dp">
 
-                            <TextView
-                                android:id="@+id/kpiMeta"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                                android:textColor="@color/ps_muted" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.04"
+                                    android:text="SAVINGS RATE"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
 
+                                <TextView
+                                    android:id="@+id/kpiSavingsRate"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
+                                    android:textColor="@color/ps_accent"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/kpiTxCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="@color/ps_faint"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <!-- Income vs Expenses Grouped Bar Chart -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         app:cardBackgroundColor="@color/ps_surface"
                         app:cardCornerRadius="@dimen/ps_radius_lg"
+                        app:cardElevation="0dp"
                         app:strokeColor="@color/ps_border"
                         app:strokeWidth="1dp">
 
@@ -155,28 +307,99 @@
                             android:orientation="vertical"
                             android:padding="16dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Category expenses"
-                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                                android:textColor="@color/ps_muted" />
-
                             <LinearLayout
-                                android:id="@+id/categoriesContainer"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:orientation="vertical" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/fraunces"
+                                        android:text="Income vs. expenses"
+                                        android:textColor="@color/ps_foreground"
+                                        android:textSize="17sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Chronological monthly comparison"
+                                        android:textColor="@color/ps_muted"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:background="@drawable/bg_pill_pos" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="4dp"
+                                        android:layout_marginEnd="8dp"
+                                        android:text="Income"
+                                        android:textColor="@color/ps_muted"
+                                        android:textSize="11sp" />
+
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:background="@drawable/bg_pill_neg" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="4dp"
+                                        android:text="Expenses"
+                                        android:textColor="@color/ps_muted"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/monthlyEmptyText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:gravity="center"
+                                android:padding="16dp"
+                                android:text="No monthly comparison data."
+                                android:textColor="@color/ps_muted"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <com.paisasync.android.ui.overview.CashFlowChartView
+                                android:id="@+id/monthlyCashFlowChart"
+                                android:layout_width="match_parent"
+                                android:layout_height="200dp"
+                                android:layout_marginTop="14dp"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Adaptive Spending Trend Chart -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         app:cardBackgroundColor="@color/ps_surface"
                         app:cardCornerRadius="@dimen/ps_radius_lg"
+                        app:cardElevation="0dp"
                         app:strokeColor="@color/ps_border"
                         app:strokeWidth="1dp">
 
@@ -186,28 +409,81 @@
                             android:orientation="vertical"
                             android:padding="16dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Monthly income vs expense"
-                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                                android:textColor="@color/ps_muted" />
-
                             <LinearLayout
-                                android:id="@+id/monthlyContainer"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:orientation="vertical" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/trendTitle"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/fraunces"
+                                        android:text="Spending trend"
+                                        android:textColor="@color/ps_foreground"
+                                        android:textSize="17sp" />
+
+                                    <TextView
+                                        android:id="@+id/trendSubtitle"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:text="Expense movement"
+                                        android:textColor="@color/ps_muted"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/trendGranularityPill"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_pill_muted"
+                                    android:paddingStart="10dp"
+                                    android:paddingTop="3dp"
+                                    android:paddingEnd="10dp"
+                                    android:paddingBottom="3dp"
+                                    android:text="Monthly"
+                                    android:textColor="@color/ps_muted"
+                                    android:textSize="11sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/trendEmptyText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:gravity="center"
+                                android:padding="16dp"
+                                android:text="No expense trend points in this timeframe."
+                                android:textColor="@color/ps_muted"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <com.paisasync.android.ui.analytics.SpendingTrendChartView
+                                android:id="@+id/spendingTrendChart"
+                                android:layout_width="match_parent"
+                                android:layout_height="190dp"
+                                android:layout_marginTop="14dp"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Category Breakdown Donut + Ranked Legend -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         app:cardBackgroundColor="@color/ps_surface"
                         app:cardCornerRadius="@dimen/ps_radius_lg"
+                        app:cardElevation="0dp"
                         app:strokeColor="@color/ps_border"
                         app:strokeWidth="1dp">
 
@@ -218,22 +494,58 @@
                             android:padding="16dp">
 
                             <TextView
-                                android:id="@+id/trendTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Spending trend"
-                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                                android:textColor="@color/ps_muted" />
+                                android:fontFamily="@font/fraunces"
+                                android:text="Category breakdown"
+                                android:textColor="@color/ps_foreground"
+                                android:textSize="17sp" />
 
-                            <LinearLayout
-                                android:id="@+id/trendContainer"
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Debit expenses grouped by category"
+                                android:textColor="@color/ps_muted"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/categoriesEmptyText"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:orientation="vertical" />
+                                android:layout_marginTop="12dp"
+                                android:gravity="center"
+                                android:padding="16dp"
+                                android:text="No expenses in this timeframe."
+                                android:textColor="@color/ps_muted"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:id="@+id/categoriesContent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="14dp"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <com.paisasync.android.ui.overview.SpendingDonutView
+                                    android:id="@+id/analyticsDonut"
+                                    android:layout_width="176dp"
+                                    android:layout_height="176dp"
+                                    android:layout_gravity="center_horizontal" />
+
+                                <LinearLayout
+                                    android:id="@+id/categoriesContainer"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="12dp"
+                                    android:orientation="vertical" />
+                            </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Structured Financial Insights -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -241,6 +553,7 @@
                         android:layout_marginBottom="24dp"
                         app:cardBackgroundColor="@color/ps_surface"
                         app:cardCornerRadius="@dimen/ps_radius_lg"
+                        app:cardElevation="0dp"
                         app:strokeColor="@color/ps_border"
                         app:strokeWidth="1dp">
 
@@ -253,18 +566,222 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Insights"
-                                android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-                                android:textColor="@color/ps_muted" />
+                                android:fontFamily="@font/fraunces"
+                                android:text="Financial insights"
+                                android:textColor="@color/ps_foreground"
+                                android:textSize="17sp" />
 
                             <TextView
-                                android:id="@+id/insightsBody"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Derived directly from your transactions"
+                                android:textColor="@color/ps_muted"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/insightsEmptyText"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:lineSpacingExtra="4dp"
-                                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                                android:textColor="@color/ps_foreground" />
+                                android:layout_marginTop="12dp"
+                                android:gravity="center"
+                                android:padding="16dp"
+                                android:text="No insights available for this timeframe."
+                                android:textColor="@color/ps_muted"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:id="@+id/insightsContent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:orientation="vertical">
+
+                                <!-- Top category -->
+                                <LinearLayout
+                                    android:id="@+id/rowTopCategory"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingTop="8dp"
+                                    android:paddingBottom="8dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:layout_marginEnd="12dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Top category"
+                                            android:textColor="@color/ps_muted"
+                                            android:textSize="12sp" />
+
+                                        <TextView
+                                            android:id="@+id/insightTopCategoryValue"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:textColor="@color/ps_foreground"
+                                            android:textSize="14sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/insightTopCategoryMeta"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
+                                        android:textColor="@color/ps_accent"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:background="@color/ps_border" />
+
+                                <!-- Largest expense -->
+                                <LinearLayout
+                                    android:id="@+id/rowLargestExpense"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingTop="8dp"
+                                    android:paddingBottom="8dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:layout_marginEnd="12dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Largest expense"
+                                            android:textColor="@color/ps_muted"
+                                            android:textSize="12sp" />
+
+                                        <TextView
+                                            android:id="@+id/insightLargestExpenseValue"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:textColor="@color/ps_foreground"
+                                            android:textSize="14sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/insightLargestExpenseMeta"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
+                                        android:textColor="@color/ps_neg"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:background="@color/ps_border" />
+
+                                <!-- Average daily spend -->
+                                <LinearLayout
+                                    android:id="@+id/rowAverageDaily"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingTop="8dp"
+                                    android:paddingBottom="8dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:layout_marginEnd="12dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Average daily spend"
+                                            android:textColor="@color/ps_muted"
+                                            android:textSize="12sp" />
+
+                                        <TextView
+                                            android:id="@+id/insightAvgDailyMeta"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:textColor="@color/ps_faint"
+                                            android:textSize="12sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/insightAvgDailyValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
+                                        android:textColor="@color/ps_foreground"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:id="@+id/dividerMom"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:background="@color/ps_border" />
+
+                                <!-- Month-over-month -->
+                                <LinearLayout
+                                    android:id="@+id/rowMonthOverMonth"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingTop="8dp"
+                                    android:paddingBottom="4dp">
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:layout_marginEnd="12dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Month-over-month"
+                                            android:textColor="@color/ps_muted"
+                                            android:textSize="12sp" />
+
+                                        <TextView
+                                            android:id="@+id/insightMomMeta"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
+                                            android:textColor="@color/ps_faint"
+                                            android:textSize="12sp" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/insightMomValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
+                                        android:textColor="@color/ps_foreground"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
