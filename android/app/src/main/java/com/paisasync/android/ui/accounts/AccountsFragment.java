@@ -35,6 +35,7 @@ public class AccountsFragment extends Fragment {
     private FragmentAccountsBinding binding;
     private AccountsViewModel viewModel;
     private AccountsAdapter adapter;
+    private long lastSeenRestoreGen = -1L;
 
     @Nullable
     @Override
@@ -51,8 +52,8 @@ public class AccountsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        AccountRepository repository = ((PaisaSyncApp) requireActivity().getApplication())
-                .getAccountRepository();
+        PaisaSyncApp app = (PaisaSyncApp) requireActivity().getApplication();
+        AccountRepository repository = app.getAccountRepository();
         viewModel = new ViewModelProvider(this, new ViewModelProvider.Factory() {
             @NonNull
             @Override
@@ -91,6 +92,17 @@ public class AccountsFragment extends Fragment {
             if (msg != null && !msg.isEmpty() && binding != null) {
                 Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
                 viewModel.clearMessage();
+            }
+        });
+
+        if (lastSeenRestoreGen < 0L) {
+            Long currentGen = app.getRestoreGeneration().getValue();
+            lastSeenRestoreGen = currentGen != null ? currentGen : 0L;
+        }
+        app.getRestoreGeneration().observe(getViewLifecycleOwner(), gen -> {
+            if (gen != null && gen > lastSeenRestoreGen) {
+                lastSeenRestoreGen = gen;
+                viewModel.loadAccounts();
             }
         });
 

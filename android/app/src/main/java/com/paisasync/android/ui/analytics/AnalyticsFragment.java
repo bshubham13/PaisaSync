@@ -42,6 +42,7 @@ public class AnalyticsFragment extends Fragment {
 
     private FragmentAnalyticsBinding binding;
     private AnalyticsViewModel viewModel;
+    private long lastSeenRestoreGen = -1L;
     private boolean suppressingChip = false;
     private boolean suppressingSpinner = false;
     private List<String> spinnerMonths = new ArrayList<>();
@@ -61,8 +62,8 @@ public class AnalyticsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        AnalyticsRepository repository = ((PaisaSyncApp) requireActivity().getApplication())
-                .getAnalyticsRepository();
+        PaisaSyncApp app = (PaisaSyncApp) requireActivity().getApplication();
+        AnalyticsRepository repository = app.getAnalyticsRepository();
         viewModel = new ViewModelProvider(this, new ViewModelProvider.Factory() {
             @NonNull
             @Override
@@ -113,6 +114,17 @@ public class AnalyticsFragment extends Fragment {
         viewModel.getSelectedTimeframe().observe(getViewLifecycleOwner(), this::syncTimeframeControls);
         viewModel.getAvailableMonths().observe(getViewLifecycleOwner(), this::bindMonthsSpinner);
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
+
+        if (lastSeenRestoreGen < 0L) {
+            Long currentGen = app.getRestoreGeneration().getValue();
+            lastSeenRestoreGen = currentGen != null ? currentGen : 0L;
+        }
+        app.getRestoreGeneration().observe(getViewLifecycleOwner(), gen -> {
+            if (gen != null && gen > lastSeenRestoreGen) {
+                lastSeenRestoreGen = gen;
+                viewModel.refreshAll();
+            }
+        });
 
         if (viewModel.getState().getValue() == null) {
             viewModel.refreshAll();

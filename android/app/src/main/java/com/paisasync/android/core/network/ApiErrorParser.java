@@ -12,6 +12,10 @@ public final class ApiErrorParser {
     private ApiErrorParser() {
     }
 
+    public static ApiError parse(int httpStatus, String rawBody) {
+        return parse(httpStatus, rawBody, null);
+    }
+
     public static ApiError parse(int httpStatus, String rawBody, String fallbackMessage) {
         String safeFallback = (fallbackMessage != null && !fallbackMessage.trim().isEmpty())
                 ? fallbackMessage

@@ -56,6 +56,7 @@ public class OverviewFragment extends Fragment {
 
     private FragmentOverviewBinding binding;
     private OverviewViewModel viewModel;
+    private long lastSeenRestoreGen = -1L;
 
     private final Map<String, String> categoryNameById = new HashMap<>();
     private final Map<String, String> accountNameById = new HashMap<>();
@@ -124,6 +125,17 @@ public class OverviewFragment extends Fragment {
         binding.btnViewAllBudgets.setOnClickListener(v -> navigateToTab(R.id.budgetsFragment));
 
         observeViewModel();
+
+        if (lastSeenRestoreGen < 0L) {
+            Long currentGen = app.getRestoreGeneration().getValue();
+            lastSeenRestoreGen = currentGen != null ? currentGen : 0L;
+        }
+        app.getRestoreGeneration().observe(getViewLifecycleOwner(), gen -> {
+            if (gen != null && gen > lastSeenRestoreGen) {
+                lastSeenRestoreGen = gen;
+                viewModel.loadAll();
+            }
+        });
 
         if (!viewModel.hasLoadedAnyState()) {
             viewModel.loadAll();
