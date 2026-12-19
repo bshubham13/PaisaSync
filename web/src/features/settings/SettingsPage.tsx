@@ -123,7 +123,8 @@ export function SettingsPage({
           <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {activeCategories.map((cat) => {
               const Icon = categoryIcon(cat.iconKey)
-              const inUse = !cat.isBuiltIn && isCategoryInUse(cat.id, transactions, budgets)
+              const inUse =
+                !cat.isBuiltIn && (cat.inUse ?? isCategoryInUse(cat.id, transactions, budgets))
 
               return (
                 <li

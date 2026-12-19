@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/overviewFragment">
+
+    <fragment
+        android:id="@+id/overviewFragment"
+        android:name="com.paisasync.android.ui.overview.OverviewFragment"
+        android:label="@string/nav_overview" />
+    <fragment
+        android:id="@+id/transactionsFragment"
+        android:name="com.paisasync.android.ui.transactions.TransactionsFragment"
+        android:label="@string/nav_transactions" />
+    <fragment
+        android:id="@+id/accountsFragment"
+        android:name="com.paisasync.android.ui.accounts.AccountsFragment"
+        android:label="@string/nav_accounts" />
+    <fragment
+        android:id="@+id/budgetsFragment"
+        android:name="com.paisasync.android.ui.budgets.BudgetsFragment"
+        android:label="@string/nav_budgets" />
+    <fragment
+        android:id="@+id/analyticsFragment"
+        android:name="com.paisasync.android.ui.analytics.AnalyticsFragment"
+        android:label="@string/nav_analytics" />
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.paisasync.android.ui.settings.SettingsFragment"
+        android:label="@string/nav_settings" />
+</navigation>

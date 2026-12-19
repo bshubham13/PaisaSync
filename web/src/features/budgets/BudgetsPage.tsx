@@ -6,7 +6,7 @@ import { BUILT_IN_CATEGORIES, resolveCategory } from '../../lib/categoryCatalog'
 import { deriveBudgetProgress, summarizeBudgets } from '../../lib/budgetProgress'
 import type { MockTransaction } from '../dashboard/mockData'
 import type { Category } from '../categories/types'
-import type { Budget, BudgetStatus } from './types'
+import type { Budget, BudgetProgress, BudgetStatus } from './types'
 import { BudgetForm, type BudgetFormValues } from './components/BudgetForm'
 import { DeleteBudgetDialog } from './components/DeleteBudgetDialog'
 
@@ -56,6 +56,8 @@ interface BudgetsPageProps {
   budgets: Budget[]
   transactions: MockTransaction[]
   categories?: readonly Category[]
+  /** Optional server-derived budget progress items (API mode). */
+  budgetProgressOverride?: BudgetProgress[]
   onAddBudget: (values: BudgetFormValues) => void
   onUpdateBudget: (id: string, values: BudgetFormValues) => void
   onDeleteBudget: (id: string) => void
@@ -66,6 +68,7 @@ export function BudgetsPage({
   budgets,
   transactions,
   categories = BUILT_IN_CATEGORIES,
+  budgetProgressOverride,
   onAddBudget,
   onUpdateBudget,
   onDeleteBudget,
@@ -76,8 +79,11 @@ export function BudgetsPage({
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const progress = useMemo(
-    () => deriveBudgetProgress(budgets, transactions, monthKey),
-    [budgets, transactions, monthKey],
+    () =>
+      budgetProgressOverride
+        ? budgetProgressOverride.filter((b) => b.month === monthKey)
+        : deriveBudgetProgress(budgets, transactions, monthKey),
+    [budgetProgressOverride, budgets, transactions, monthKey],
   )
   const summary = useMemo(() => summarizeBudgets(progress), [progress])
 

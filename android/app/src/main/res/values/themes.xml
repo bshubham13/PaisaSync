@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PaisaSync" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/ps_accent</item>
+        <item name="colorOnPrimary">@color/ps_on_accent</item>
+        <item name="colorSecondary">@color/ps_pos</item>
+        <item name="colorOnSecondary">@color/ps_on_accent</item>
+        <item name="colorError">@color/ps_neg</item>
+        <item name="colorSurface">@color/ps_surface</item>
+        <item name="colorOnSurface">@color/ps_foreground</item>
+        <item name="colorSurfaceVariant">@color/ps_surface_2</item>
+        <item name="colorOnSurfaceVariant">@color/ps_muted</item>
+        <item name="colorOutline">@color/ps_border</item>
+        <item name="android:colorBackground">@color/ps_background</item>
+        <item name="android:windowBackground">@color/ps_background</item>
+        <item name="android:statusBarColor">@color/ps_background</item>
+        <item name="android:navigationBarColor">@color/ps_surface</item>
+    </style>
+
+    <style name="TextAppearance.PaisaSync.BottomNav" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>
