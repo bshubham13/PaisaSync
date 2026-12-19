@@ -27,6 +27,7 @@ public class BudgetsViewModel extends ViewModel {
     private final MutableLiveData<UiState<BudgetList>> state = new MutableLiveData<>();
     private final MutableLiveData<List<Category>> categories = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<String> selectedMonth = new MutableLiveData<>(currentYearMonth());
+    private final MutableLiveData<Boolean> mutationInProgress = new MutableLiveData<>(false);
     private final MutableLiveData<String> message = new MutableLiveData<>();
 
     private long budgetLoadGeneration = 0L;
@@ -58,6 +59,14 @@ public class BudgetsViewModel extends ViewModel {
 
     public LiveData<String> getMessage() {
         return message;
+    }
+
+    public LiveData<Boolean> getMutationInProgress() {
+        return mutationInProgress;
+    }
+
+    public boolean isMutationInProgress() {
+        return Boolean.TRUE.equals(mutationInProgress.getValue());
     }
 
     public void clearMessage() {
@@ -141,48 +150,75 @@ public class BudgetsViewModel extends ViewModel {
     }
 
     public void createBudget(String month, String categoryId, long limitPaise) {
+        if (!beginMutation()) {
+            return;
+        }
         budgetRepository.createBudget(month, categoryId, limitPaise, new ResultCallback<Budget>() {
             @Override
             public void onSuccess(Budget data) {
+                endMutation();
                 message.setValue("Budget added");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void updateBudget(String id, String month, String categoryId, long limitPaise) {
+        if (!beginMutation()) {
+            return;
+        }
         budgetRepository.updateBudget(id, month, categoryId, limitPaise, new ResultCallback<Budget>() {
             @Override
             public void onSuccess(Budget data) {
+                endMutation();
                 message.setValue("Budget updated");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void deleteBudget(Budget budget) {
+        if (!beginMutation()) {
+            return;
+        }
         budgetRepository.deleteBudget(budget.getId(), new ResultCallback<Void>() {
             @Override
             public void onSuccess(Void data) {
+                endMutation();
                 message.setValue("Budget deleted");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
+    }
+
+    private boolean beginMutation() {
+        if (Boolean.TRUE.equals(mutationInProgress.getValue())) {
+            return false;
+        }
+        mutationInProgress.setValue(true);
+        return true;
+    }
+
+    private void endMutation() {
+        mutationInProgress.setValue(false);
     }
 
     public static boolean isValidMonth(String month) {
@@ -224,5 +260,6 @@ public class BudgetsViewModel extends ViewModel {
         cancelHandle(activeCategoryHandle);
         activeBudgetHandle = null;
         activeCategoryHandle = null;
+        endMutation();
     }
 }

@@ -63,8 +63,8 @@
 
                 <ImageButton
                     android:id="@+id/editTxBtn"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Edit transaction"
                     android:src="@android:drawable/ic_menu_edit"
@@ -72,8 +72,8 @@
 
                 <ImageButton
                     android:id="@+id/deleteTxBtn"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Delete transaction"
                     android:src="@android:drawable/ic_menu_delete"

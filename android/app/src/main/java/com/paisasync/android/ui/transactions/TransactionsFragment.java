@@ -139,6 +139,11 @@ public class TransactionsFragment extends Fragment {
                 adapter.updateLookups(viewModel.getAccounts().getValue(), cats));
         viewModel.getHasNext().observe(getViewLifecycleOwner(), hasNext -> updateLoadMoreVisibility());
         viewModel.getLoadingMore().observe(getViewLifecycleOwner(), loadingMore -> updateLoadMoreVisibility());
+        viewModel.getMutationInProgress().observe(getViewLifecycleOwner(), inFlight -> {
+            if (binding != null) {
+                binding.addTransactionFab.setEnabled(!Boolean.TRUE.equals(inFlight));
+            }
+        });
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
         viewModel.getMessage().observe(getViewLifecycleOwner(), msg -> {
             if (msg != null && !msg.isEmpty() && binding != null) {

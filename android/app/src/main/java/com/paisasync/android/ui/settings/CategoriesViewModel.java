@@ -20,6 +20,7 @@ public class CategoriesViewModel extends ViewModel {
     private final MutableLiveData<UiState<List<Category>>> state = new MutableLiveData<>();
     private final MutableLiveData<String> message = new MutableLiveData<>();
     private final MutableLiveData<String> selectedType = new MutableLiveData<>(TYPE_EXPENSE);
+    private final MutableLiveData<Boolean> mutationInProgress = new MutableLiveData<>(false);
 
     private long activeLoadGeneration = 0L;
     private RequestHandle activeLoadHandle;
@@ -34,6 +35,14 @@ public class CategoriesViewModel extends ViewModel {
 
     public LiveData<String> getMessage() {
         return message;
+    }
+
+    public LiveData<Boolean> getMutationInProgress() {
+        return mutationInProgress;
+    }
+
+    public boolean isMutationInProgress() {
+        return Boolean.TRUE.equals(mutationInProgress.getValue());
     }
 
     public LiveData<String> getSelectedType() {
@@ -87,78 +96,115 @@ public class CategoriesViewModel extends ViewModel {
     }
 
     public void createCategory(String name, String type) {
+        if (!beginMutation()) {
+            return;
+        }
         repository.createCategory(name, type, null, null, new ResultCallback<Category>() {
             @Override
             public void onSuccess(Category data) {
+                endMutation();
                 message.setValue(data.getName() + " added");
                 loadCategories();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void renameCategory(String id, String name) {
+        if (!beginMutation()) {
+            return;
+        }
         repository.renameCategory(id, name, new ResultCallback<Category>() {
             @Override
             public void onSuccess(Category data) {
+                endMutation();
                 message.setValue(data.getName() + " updated");
                 loadCategories();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void archiveCategory(Category category) {
+        if (!beginMutation()) {
+            return;
+        }
         repository.archiveCategory(category.getId(), new ResultCallback<Category>() {
             @Override
             public void onSuccess(Category data) {
+                endMutation();
                 message.setValue(data.getName() + " archived");
                 loadCategories();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void restoreCategory(Category category) {
+        if (!beginMutation()) {
+            return;
+        }
         repository.restoreCategory(category.getId(), new ResultCallback<Category>() {
             @Override
             public void onSuccess(Category data) {
+                endMutation();
                 message.setValue(data.getName() + " restored");
                 loadCategories();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void deleteCategory(Category category) {
+        if (!beginMutation()) {
+            return;
+        }
         repository.deleteCategory(category.getId(), new ResultCallback<Void>() {
             @Override
             public void onSuccess(Void data) {
+                endMutation();
                 message.setValue(category.getName() + " deleted");
                 loadCategories();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
+    }
+
+    private boolean beginMutation() {
+        if (Boolean.TRUE.equals(mutationInProgress.getValue())) {
+            return false;
+        }
+        mutationInProgress.setValue(true);
+        return true;
+    }
+
+    private void endMutation() {
+        mutationInProgress.setValue(false);
     }
 
     private void cancelActiveLoad() {
@@ -174,5 +220,6 @@ public class CategoriesViewModel extends ViewModel {
         super.onCleared();
         activeLoadGeneration++;
         cancelActiveLoad();
+        endMutation();
     }
 }

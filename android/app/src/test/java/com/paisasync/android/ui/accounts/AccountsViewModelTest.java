@@ -170,4 +170,22 @@ public class AccountsViewModelTest {
         assertNotNull(state);
         assertEquals(UiState.Status.LOADING, state.getStatus());
     }
+
+    @Test
+    public void duplicateCreateAccountIsIgnoredWhileMutationInFlight() {
+        List<ResultCallback<Account>> callbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            callbacks.add(invocation.getArgument(3));
+            return null;
+        }).when(repository).createAccount(any(), any(), eq(1000L), any());
+
+        viewModel.createAccount("Wallet", "wallet", 1000L);
+        viewModel.createAccount("Wallet", "wallet", 1000L);
+
+        assertEquals(1, callbacks.size());
+        assertEquals(Boolean.TRUE, viewModel.getMutationInProgress().getValue());
+
+        callbacks.get(0).onError(new ApiError(500, "Error", "Failed", "server-error", null));
+        assertEquals(Boolean.FALSE, viewModel.getMutationInProgress().getValue());
+    }
 }

@@ -168,6 +168,24 @@ public class BudgetsViewModelTest {
         verify(categoryHandle, times(1)).cancel();
     }
 
+    @Test
+    public void duplicateCreateBudgetIsIgnoredWhileMutationInFlight() {
+        List<ResultCallback<Budget>> callbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            callbacks.add(invocation.getArgument(3));
+            return null;
+        }).when(budgetRepository).createBudget(eq("2026-12"), eq("c1"), eq(100000L), any());
+
+        viewModel.createBudget("2026-12", "c1", 100000L);
+        viewModel.createBudget("2026-12", "c1", 100000L);
+
+        assertEquals(1, callbacks.size());
+        assertTrue(viewModel.isMutationInProgress());
+
+        callbacks.get(0).onError(new ApiError(409, "Conflict", "Exists", "budget-already-exists", null));
+        assertFalse(viewModel.isMutationInProgress());
+    }
+
     private void stubBudgets(List<Budget> items) {
         doAnswer(invocation -> {
             ResultCallback<BudgetList> cb = invocation.getArgument(1);

@@ -33,6 +33,7 @@ public class TransactionsViewModel extends ViewModel {
     private final MutableLiveData<String> selectedFilter = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> hasNext = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> loadingMore = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> mutationInProgress = new MutableLiveData<>(false);
     private final MutableLiveData<String> message = new MutableLiveData<>();
 
     private final List<Transaction> loadedItems = new ArrayList<>();
@@ -86,6 +87,14 @@ public class TransactionsViewModel extends ViewModel {
 
     public LiveData<String> getMessage() {
         return message;
+    }
+
+    public LiveData<Boolean> getMutationInProgress() {
+        return mutationInProgress;
+    }
+
+    public boolean isMutationInProgress() {
+        return Boolean.TRUE.equals(mutationInProgress.getValue());
     }
 
     public void clearMessage() {
@@ -271,48 +280,75 @@ public class TransactionsViewModel extends ViewModel {
     }
 
     public void createTransaction(TransactionRequestDto request) {
+        if (!beginMutation()) {
+            return;
+        }
         transactionRepository.createTransaction(request, new ResultCallback<Transaction>() {
             @Override
             public void onSuccess(Transaction data) {
+                endMutation();
                 message.setValue("Transaction added");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void updateTransaction(String id, TransactionRequestDto request) {
+        if (!beginMutation()) {
+            return;
+        }
         transactionRepository.updateTransaction(id, request, new ResultCallback<Transaction>() {
             @Override
             public void onSuccess(Transaction data) {
+                endMutation();
                 message.setValue("Transaction updated");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
     }
 
     public void deleteTransaction(Transaction transaction) {
+        if (!beginMutation()) {
+            return;
+        }
         transactionRepository.deleteTransaction(transaction.getId(), new ResultCallback<Void>() {
             @Override
             public void onSuccess(Void data) {
+                endMutation();
                 message.setValue("Transaction deleted");
                 refreshAll();
             }
 
             @Override
             public void onError(ApiError error) {
+                endMutation();
                 message.setValue(error.getMessage());
             }
         });
+    }
+
+    private boolean beginMutation() {
+        if (Boolean.TRUE.equals(mutationInProgress.getValue())) {
+            return false;
+        }
+        mutationInProgress.setValue(true);
+        return true;
+    }
+
+    private void endMutation() {
+        mutationInProgress.setValue(false);
     }
 
     private void appendUnique(List<Transaction> newItems) {
@@ -358,5 +394,6 @@ public class TransactionsViewModel extends ViewModel {
         activeTxHandle = null;
         activeAccountsHandle = null;
         activeCategoriesHandle = null;
+        endMutation();
     }
 }

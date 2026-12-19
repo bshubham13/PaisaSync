@@ -219,6 +219,28 @@ public class TransactionsViewModelTest {
         verify(catHandle, times(1)).cancel();
     }
 
+    @Test
+    public void duplicateCreateTransactionIsIgnoredWhileMutationInFlight() {
+        TransactionRequestDto req = TransactionMapper.toRequestDto(
+                Transaction.EXPENSE, 1000L, "Tea", "2026-12-01",
+                "c1", "a1", null, null, null
+        );
+        List<ResultCallback<Transaction>> callbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            callbacks.add(invocation.getArgument(1));
+            return null;
+        }).when(txRepository).createTransaction(eq(req), any());
+
+        viewModel.createTransaction(req);
+        viewModel.createTransaction(req);
+
+        assertEquals(1, callbacks.size());
+        assertTrue(viewModel.isMutationInProgress());
+
+        callbacks.get(0).onError(new ApiError(500, "Error", "Failed", "server-error", null));
+        assertFalse(viewModel.isMutationInProgress());
+    }
+
     private void stubTxPage(int page, List<Transaction> items, boolean hasNext) {
         doAnswer(invocation -> {
             ResultCallback<TransactionPage> cb = invocation.getArgument(9);

@@ -141,4 +141,22 @@ public class CategoriesViewModelTest {
         assertEquals(UiState.Status.SUCCESS, state.getStatus());
         assertEquals("Fresh", state.getData().get(0).getName());
     }
+
+    @Test
+    public void duplicateCreateCategoryIsIgnoredWhileMutationInFlight() {
+        List<ResultCallback<Category>> callbacks = new ArrayList<>();
+        doAnswer(invocation -> {
+            callbacks.add(invocation.getArgument(4));
+            return null;
+        }).when(repository).createCategory(any(), any(), isNull(), isNull(), any());
+
+        viewModel.createCategory("Pets", "expense");
+        viewModel.createCategory("Pets", "expense");
+
+        assertEquals(1, callbacks.size());
+        assertEquals(Boolean.TRUE, viewModel.getMutationInProgress().getValue());
+
+        callbacks.get(0).onError(new ApiError(409, "Conflict", "Exists", "category-already-exists", null));
+        assertEquals(Boolean.FALSE, viewModel.getMutationInProgress().getValue());
+    }
 }

@@ -8,6 +8,9 @@ import com.paisasync.android.data.remote.dto.AccountRequestDto;
 import com.paisasync.android.data.remote.dto.AccountResponseDto;
 import com.paisasync.android.domain.model.Account;
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.util.List;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -124,9 +127,24 @@ public class AccountRepository {
     }
 
     static ApiError toNetworkError(Throwable t) {
-        String msg = t instanceof IOException
-                ? "Cannot reach PaisaSync server. Check your connection."
-                : (t.getMessage() != null ? t.getMessage() : "Unexpected network error");
-        return new ApiError(0, "Network Error", msg, "network-error", null);
+        String msg;
+        String code;
+        if (t instanceof SocketTimeoutException) {
+            msg = "Server timed out. Please retry.";
+            code = "network-timeout";
+        } else if (t instanceof UnknownHostException) {
+            msg = "Cannot resolve PaisaSync server. Check your internet connection or server URL.";
+            code = "network-unreachable";
+        } else if (t instanceof ConnectException) {
+            msg = "Cannot connect to PaisaSync server. Ensure the backend is running.";
+            code = "network-connect-failed";
+        } else if (t instanceof IOException) {
+            msg = "Network error communicating with PaisaSync server. Check your connection.";
+            code = "network-error";
+        } else {
+            msg = (t != null && t.getMessage() != null) ? t.getMessage() : "Unexpected network error";
+            code = "network-error";
+        }
+        return new ApiError(0, "Network Error", msg, code, null);
     }
 }

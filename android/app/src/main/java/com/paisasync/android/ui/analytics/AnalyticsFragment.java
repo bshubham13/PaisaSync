@@ -227,51 +227,59 @@ public class AnalyticsFragment extends Fragment {
         }
 
         binding.categoriesContainer.removeAllViews();
-        for (CategoryExpense cat : data.getCategories()) {
-            ItemCategoryExpenseBinding row = ItemCategoryExpenseBinding.inflate(
-                    inflater,
-                    binding.categoriesContainer,
-                    false
-            );
-            row.catRowName.setText(cat.getCategoryName());
-            row.catRowValue.setText(String.format(
-                    Locale.ROOT,
-                    "%s (%.1f%%)",
-                    MoneyFormat.formatPaise(cat.getAmountPaise()),
-                    cat.getPercent()
-            ));
-            int progress = (int) Math.max(0L, Math.min(100L, Math.round(cat.getPercent())));
-            row.catRowProgress.setProgressCompat(progress, false);
-            binding.categoriesContainer.addView(row.getRoot());
+        if (data.getCategories().isEmpty()) {
+            addEmptySectionLabel(binding.categoriesContainer, "No expenses in this timeframe.");
+        } else {
+            for (CategoryExpense cat : data.getCategories()) {
+                ItemCategoryExpenseBinding row = ItemCategoryExpenseBinding.inflate(
+                        inflater,
+                        binding.categoriesContainer,
+                        false
+                );
+                row.catRowName.setText(cat.getCategoryName());
+                row.catRowValue.setText(String.format(
+                        Locale.ROOT,
+                        "%s (%.1f%%)",
+                        MoneyFormat.formatPaise(cat.getAmountPaise()),
+                        cat.getPercent()
+                ));
+                int progress = (int) Math.max(0L, Math.min(100L, Math.round(cat.getPercent())));
+                row.catRowProgress.setProgressCompat(progress, false);
+                binding.categoriesContainer.addView(row.getRoot());
+            }
         }
 
         binding.monthlyContainer.removeAllViews();
-        long maxMonthly = 0L;
-        for (MonthlyComparison m : data.getMonthly()) {
-            maxMonthly = Math.max(maxMonthly, Math.max(m.getIncomePaise(), m.getExpensesPaise()));
-        }
-        for (MonthlyComparison m : data.getMonthly()) {
-            ItemMonthlyComparisonBinding row = ItemMonthlyComparisonBinding.inflate(
-                    inflater,
-                    binding.monthlyContainer,
-                    false
-            );
-            row.monthRowLabel.setText(m.getLabel());
-            row.monthRowTotals.setText(
-                    MoneyFormat.formatPaise(m.getIncomePaise())
-                            + " / "
-                            + MoneyFormat.formatPaise(m.getExpensesPaise())
-            );
-            int incomePct = maxMonthly > 0L ? (int) Math.round((m.getIncomePaise() * 100.0) / maxMonthly) : 0;
-            int expensePct = maxMonthly > 0L ? (int) Math.round((m.getExpensesPaise() * 100.0) / maxMonthly) : 0;
-            row.monthIncomeBar.setProgressCompat(Math.max(0, Math.min(100, incomePct)), false);
-            row.monthExpenseBar.setProgressCompat(Math.max(0, Math.min(100, expensePct)), false);
-            binding.monthlyContainer.addView(row.getRoot());
+        if (data.getMonthly().isEmpty()) {
+            addEmptySectionLabel(binding.monthlyContainer, "No monthly comparison data.");
+        } else {
+            long maxMonthly = 0L;
+            for (MonthlyComparison m : data.getMonthly()) {
+                maxMonthly = Math.max(maxMonthly, Math.max(m.getIncomePaise(), m.getExpensesPaise()));
+            }
+            for (MonthlyComparison m : data.getMonthly()) {
+                ItemMonthlyComparisonBinding row = ItemMonthlyComparisonBinding.inflate(
+                        inflater,
+                        binding.monthlyContainer,
+                        false
+                );
+                row.monthRowLabel.setText(m.getLabel());
+                row.monthRowTotals.setText(
+                        MoneyFormat.formatPaise(m.getIncomePaise())
+                                + " / "
+                                + MoneyFormat.formatPaise(m.getExpensesPaise())
+                );
+                int incomePct = maxMonthly > 0L ? (int) Math.round((m.getIncomePaise() * 100.0) / maxMonthly) : 0;
+                int expensePct = maxMonthly > 0L ? (int) Math.round((m.getExpensesPaise() * 100.0) / maxMonthly) : 0;
+                row.monthIncomeBar.setProgressCompat(Math.max(0, Math.min(100, incomePct)), false);
+                row.monthExpenseBar.setProgressCompat(Math.max(0, Math.min(100, expensePct)), false);
+                binding.monthlyContainer.addView(row.getRoot());
+            }
         }
 
         binding.trendContainer.removeAllViews();
         SpendingTrend trend = data.getTrend();
-        if (trend != null) {
+        if (trend != null && !trend.getPoints().isEmpty()) {
             binding.trendTitle.setText("Spending trend (" + trend.getGranularity() + ")");
             long maxTrend = 0L;
             for (SpendingTrend.Point p : trend.getPoints()) {
@@ -291,9 +299,18 @@ public class AnalyticsFragment extends Fragment {
             }
         } else {
             binding.trendTitle.setText("Spending trend");
+            addEmptySectionLabel(binding.trendContainer, "No expense trend points in this timeframe.");
         }
 
         binding.insightsBody.setText(formatInsights(data.getInsights()));
+    }
+
+    private void addEmptySectionLabel(android.widget.LinearLayout container, String text) {
+        android.widget.TextView tv = new android.widget.TextView(requireContext());
+        tv.setText(text);
+        tv.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ps_muted));
+        tv.setTextSize(13f);
+        container.addView(tv);
     }
 
     private static String formatInsights(@Nullable AnalyticsInsights insights) {

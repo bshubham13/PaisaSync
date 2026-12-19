@@ -81,6 +81,11 @@ public class AccountsFragment extends Fragment {
         binding.retryButton.setOnClickListener(v -> viewModel.loadAccounts());
         binding.addAccountFab.setOnClickListener(v -> showAccountDialog(null));
 
+        viewModel.getMutationInProgress().observe(getViewLifecycleOwner(), inFlight -> {
+            if (binding != null) {
+                binding.addAccountFab.setEnabled(!Boolean.TRUE.equals(inFlight));
+            }
+        });
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
         viewModel.getMessage().observe(getViewLifecycleOwner(), msg -> {
             if (msg != null && !msg.isEmpty() && binding != null) {
@@ -203,12 +208,6 @@ public class AccountsFragment extends Fragment {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete", (dialog, which) -> viewModel.deleteAccount(account))
                 .show();
-    }
-
-    private void showSnackbar(String text) {
-        if (binding != null && text != null) {
-            Snackbar.make(binding.getRoot(), text, Snackbar.LENGTH_SHORT).show();
-        }
     }
 
     private static int findTypeIndex(String type) {

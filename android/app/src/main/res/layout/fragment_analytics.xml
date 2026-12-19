@@ -20,7 +20,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:checkedChip="@id/chipAll"
-            app:selectionRequired="true"
             app:singleLine="true"
             app:singleSelection="true">
 
