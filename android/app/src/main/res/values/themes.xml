@@ -16,4 +16,9 @@
         <item name="android:statusBarColor">@color/ps_background</item>
         <item name="android:navigationBarColor">@color/ps_surface</item>
     </style>
+
+    <style name="TextAppearance.PaisaSync.BottomNav" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">10.5sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

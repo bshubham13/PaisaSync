@@ -1,19 +1,28 @@
 package com.paisasync.android.ui;
 
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 import com.paisasync.android.R;
 import com.paisasync.android.databinding.ActivityMainBinding;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Single-activity host with Quiet Money toolbar and 5-tab bottom navigation. */
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
+    private NavController navController;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,8 +35,21 @@ public class MainActivity extends AppCompatActivity {
         if (navHostFragment == null) {
             return;
         }
-        NavController navController = navHostFragment.getNavController();
+        navController = navHostFragment.getNavController();
+
+        Set<Integer> topLevelDestinations = new HashSet<>(Arrays.asList(
+                R.id.overviewFragment,
+                R.id.transactionsFragment,
+                R.id.accountsFragment,
+                R.id.budgetsFragment,
+                R.id.analyticsFragment
+        ));
+        AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(topLevelDestinations).build();
+
+        NavigationUI.setupWithNavController(binding.topAppBar, navController, appBarConfiguration);
         NavigationUI.setupWithNavController(binding.bottomNav, navController);
+        binding.bottomNav.setOnItemReselectedListener(item ->
+                handleBottomNavReselected(navController, item));
 
         binding.topAppBar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.settingsFragment) {
@@ -43,10 +65,62 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            if (destination.getLabel() != null) {
-                binding.topAppBar.setTitle(destination.getLabel());
-            }
-        });
+        navController.addOnDestinationChangedListener((controller, destination, arguments) ->
+                syncNavigationChrome(destination));
+
+        syncNavigationChrome(navController.getCurrentDestination());
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (navController != null) {
+            syncNavigationChrome(navController.getCurrentDestination());
+        }
+    }
+
+    private void syncNavigationChrome(@Nullable NavDestination destination) {
+        if (binding == null || destination == null) {
+            return;
+        }
+        if (destination.getLabel() != null) {
+            binding.topAppBar.setTitle(destination.getLabel());
+        }
+        syncBottomNavigationSelection(binding.bottomNav.getMenu(), destination.getId());
+    }
+
+    /**
+     * Keeps bottom-navigation selection synchronized with the active destination.
+     * For non-bottom-bar destinations (such as Settings), clears all checked states so
+     * no tab appears falsely selected and every tab remains tappable.
+     */
+    static void syncBottomNavigationSelection(@NonNull Menu menu, int destinationId) {
+        MenuItem matchingItem = menu.findItem(destinationId);
+        if (matchingItem != null) {
+            menu.setGroupCheckable(0, true, true);
+            matchingItem.setChecked(true);
+            return;
+        }
+        menu.setGroupCheckable(0, true, false);
+        for (int i = 0; i < menu.size(); i++) {
+            menu.getItem(i).setChecked(false);
+        }
+        menu.setGroupCheckable(0, true, true);
+    }
+
+    /**
+     * When on Settings, tapping the previously active bottom-nav tab triggers reselection
+     * because BottomNavigationView retains its internal selectedItemId; pop back to that tab
+     * (or navigate to it) while preserving normal no-op reselection on top-level tabs.
+     */
+    static boolean handleBottomNavReselected(@NonNull NavController navController, @NonNull MenuItem item) {
+        NavDestination current = navController.getCurrentDestination();
+        if (current == null || current.getId() != R.id.settingsFragment) {
+            return false;
+        }
+        if (navController.popBackStack(item.getItemId(), false)) {
+            return true;
+        }
+        return NavigationUI.onNavDestinationSelected(item, navController);
     }
 }

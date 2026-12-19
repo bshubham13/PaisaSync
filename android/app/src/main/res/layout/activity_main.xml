@@ -43,6 +43,10 @@
         android:layout_gravity="bottom"
         android:background="@color/ps_surface"
         app:itemIconTint="@color/bottom_nav_item"
+        app:itemPaddingBottom="8dp"
+        app:itemPaddingTop="8dp"
+        app:itemTextAppearanceActive="@style/TextAppearance.PaisaSync.BottomNav"
+        app:itemTextAppearanceInactive="@style/TextAppearance.PaisaSync.BottomNav"
         app:itemTextColor="@color/bottom_nav_item"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />

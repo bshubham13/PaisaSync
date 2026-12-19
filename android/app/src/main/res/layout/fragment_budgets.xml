@@ -28,8 +28,10 @@
                 android:contentDescription="Previous month"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
+                android:padding="0dp"
                 android:text="‹"
-                android:textColor="@color/ps_foreground" />
+                android:textColor="@color/ps_foreground"
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/monthLabel"
@@ -48,8 +50,10 @@
                 android:contentDescription="Next month"
                 android:insetLeft="0dp"
                 android:insetRight="0dp"
+                android:padding="0dp"
                 android:text="›"
-                android:textColor="@color/ps_foreground" />
+                android:textColor="@color/ps_foreground"
+                android:textSize="20sp" />
         </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
