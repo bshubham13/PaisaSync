@@ -29,4 +29,6 @@
     <string name="retry">Retry</string>
     <string name="loading">Loading…</string>
     <string name="placeholder_subtitle">Backend integration arrives in upcoming Phase 12 stages.</string>
+    <string name="nav_import_csv">Import Bank CSV</string>
+    <string name="subtitle_import_csv">Import transactions from a bank CSV statement</string>
 </resources>

@@ -11,6 +11,11 @@ import static org.mockito.Mockito.when;
 
 import com.paisasync.android.core.network.ApiError;
 import com.paisasync.android.data.remote.api.ImportApiService;
+import com.paisasync.android.data.remote.dto.CsvColumnMappingDto;
+import com.paisasync.android.data.remote.dto.CsvImportCommitRequestDto;
+import com.paisasync.android.data.remote.dto.CsvImportCommitResponseDto;
+import com.paisasync.android.data.remote.dto.CsvImportPreviewRequestDto;
+import com.paisasync.android.data.remote.dto.CsvImportPreviewResponseDto;
 import com.paisasync.android.data.remote.dto.JsonRestoreCommitRequestDto;
 import com.paisasync.android.data.remote.dto.JsonRestoreCommitResponseDto;
 import com.paisasync.android.data.remote.dto.JsonRestorePreviewResponseDto;
@@ -292,5 +297,80 @@ public class ImportRepositoryTest {
         );
         assertNotNull(errCaptured[0]);
         assertEquals(expectedCode, errCaptured[0].getCode());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void previewAndCommitCsvImportSuccessAndErrorHandling() {
+        Call<CsvImportPreviewResponseDto> previewCall = mock(Call.class);
+        when(api.previewCsvImport(any(), any())).thenReturn(previewCall);
+
+        CsvImportPreviewResponseDto previewDto = new CsvImportPreviewResponseDto();
+        previewDto.previewToken = "tok-csv-1";
+        previewDto.summary = new CsvImportPreviewResponseDto.PreviewSummaryDto();
+        previewDto.summary.readyCount = 3;
+
+        doAnswer(invocation -> {
+            Callback<CsvImportPreviewResponseDto> cb = invocation.getArgument(0);
+            cb.onResponse(previewCall, Response.success(previewDto));
+            return null;
+        }).when(previewCall).enqueue(any());
+
+        final CsvImportPreviewResponseDto[] previewCaptured = new CsvImportPreviewResponseDto[1];
+        CsvColumnMappingDto mapping = new CsvColumnMappingDto(
+                "AUTO", "Date", null, "Narration", "SPLIT_DEBIT_CREDIT", "Debit", "Credit", null, null);
+        repository.previewCsvImport(
+                sampleFile,
+                "statement.csv",
+                new CsvImportPreviewRequestDto("acc-1", "GENERIC", mapping),
+                new ResultCallback<CsvImportPreviewResponseDto>() {
+                    @Override
+                    public void onSuccess(CsvImportPreviewResponseDto data) {
+                        previewCaptured[0] = data;
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        throw new AssertionError("Expected CSV preview success");
+                    }
+                }
+        );
+        assertNotNull(previewCaptured[0]);
+        assertEquals("tok-csv-1", previewCaptured[0].previewToken);
+        assertEquals(3, previewCaptured[0].summary.readyCount);
+
+        Call<CsvImportCommitResponseDto> commitCall = mock(Call.class);
+        when(api.commitCsvImport(any(), any())).thenReturn(commitCall);
+        CsvImportCommitResponseDto commitDto = new CsvImportCommitResponseDto();
+        commitDto.batchId = "batch-csv";
+        commitDto.alreadyCommitted = true;
+        commitDto.createdCount = 3;
+
+        doAnswer(invocation -> {
+            Callback<CsvImportCommitResponseDto> cb = invocation.getArgument(0);
+            cb.onResponse(commitCall, Response.success(commitDto));
+            return null;
+        }).when(commitCall).enqueue(any());
+
+        final CsvImportCommitResponseDto[] commitCaptured = new CsvImportCommitResponseDto[1];
+        repository.commitCsvImport(
+                sampleFile,
+                "statement.csv",
+                new CsvImportCommitRequestDto("tok-csv-1", "acc-1", "GENERIC", mapping, Collections.emptyList()),
+                new ResultCallback<CsvImportCommitResponseDto>() {
+                    @Override
+                    public void onSuccess(CsvImportCommitResponseDto data) {
+                        commitCaptured[0] = data;
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        throw new AssertionError("Expected CSV commit success");
+                    }
+                }
+        );
+        assertNotNull(commitCaptured[0]);
+        assertEquals("batch-csv", commitCaptured[0].batchId);
+        assertEquals(3, commitCaptured[0].createdCount);
     }
 }

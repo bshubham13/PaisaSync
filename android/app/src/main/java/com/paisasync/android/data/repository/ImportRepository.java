@@ -4,6 +4,10 @@ import com.google.gson.Gson;
 import com.paisasync.android.core.network.ApiError;
 import com.paisasync.android.core.network.ApiErrorParser;
 import com.paisasync.android.data.remote.api.ImportApiService;
+import com.paisasync.android.data.remote.dto.CsvImportCommitRequestDto;
+import com.paisasync.android.data.remote.dto.CsvImportCommitResponseDto;
+import com.paisasync.android.data.remote.dto.CsvImportPreviewRequestDto;
+import com.paisasync.android.data.remote.dto.CsvImportPreviewResponseDto;
 import com.paisasync.android.data.remote.dto.JsonRestoreCommitRequestDto;
 import com.paisasync.android.data.remote.dto.JsonRestoreCommitResponseDto;
 import com.paisasync.android.data.remote.dto.JsonRestorePreviewResponseDto;
@@ -24,6 +28,7 @@ import retrofit2.Response;
 public class ImportRepository {
 
     private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
+    private static final MediaType CSV_MEDIA_TYPE = MediaType.parse("text/csv; charset=utf-8");
     private static final Gson GSON = new Gson();
 
     private final ImportApiService api;
@@ -107,11 +112,96 @@ public class ImportRepository {
         return call::cancel;
     }
 
+    public RequestHandle previewCsvImport(
+            File csvFile,
+            String displayFileName,
+            CsvImportPreviewRequestDto request,
+            ResultCallback<CsvImportPreviewResponseDto> callback
+    ) {
+        MultipartBody.Part filePart = buildCsvFilePart(csvFile, displayFileName);
+        RequestBody reqBody = RequestBody.create(GSON.toJson(request), JSON_MEDIA_TYPE);
+        Call<CsvImportPreviewResponseDto> call = api.previewCsvImport(filePart, reqBody);
+        call.enqueue(new Callback<CsvImportPreviewResponseDto>() {
+            @Override
+            public void onResponse(
+                    Call<CsvImportPreviewResponseDto> c,
+                    Response<CsvImportPreviewResponseDto> response
+            ) {
+                if (c.isCanceled()) {
+                    return;
+                }
+                if (response.isSuccessful() && response.body() != null) {
+                    if (response.body().summary == null || response.body().previewToken == null) {
+                        callback.onError(new ApiError(500, "Invalid Response",
+                                "Server returned an incomplete CSV preview response.", "invalid-response", null));
+                        return;
+                    }
+                    callback.onSuccess(response.body());
+                } else {
+                    callback.onError(parseError(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<CsvImportPreviewResponseDto> c, Throwable t) {
+                if (c.isCanceled()) {
+                    return;
+                }
+                callback.onError(toNetworkError(t));
+            }
+        });
+        return call::cancel;
+    }
+
+    public RequestHandle commitCsvImport(
+            File csvFile,
+            String displayFileName,
+            CsvImportCommitRequestDto request,
+            ResultCallback<CsvImportCommitResponseDto> callback
+    ) {
+        MultipartBody.Part filePart = buildCsvFilePart(csvFile, displayFileName);
+        RequestBody reqBody = RequestBody.create(GSON.toJson(request), JSON_MEDIA_TYPE);
+        Call<CsvImportCommitResponseDto> call = api.commitCsvImport(filePart, reqBody);
+        call.enqueue(new Callback<CsvImportCommitResponseDto>() {
+            @Override
+            public void onResponse(
+                    Call<CsvImportCommitResponseDto> c,
+                    Response<CsvImportCommitResponseDto> response
+            ) {
+                if (c.isCanceled()) {
+                    return;
+                }
+                if (response.isSuccessful() && response.body() != null) {
+                    callback.onSuccess(response.body());
+                } else {
+                    callback.onError(parseError(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<CsvImportCommitResponseDto> c, Throwable t) {
+                if (c.isCanceled()) {
+                    return;
+                }
+                callback.onError(toNetworkError(t));
+            }
+        });
+        return call::cancel;
+    }
+
     private static MultipartBody.Part buildFilePart(File backupFile, String displayFileName) {
         String safeName = (displayFileName != null && !displayFileName.trim().isEmpty())
                 ? displayFileName.trim()
                 : "backup.json";
         RequestBody body = RequestBody.create(backupFile, JSON_MEDIA_TYPE);
+        return MultipartBody.Part.createFormData("file", safeName, body);
+    }
+
+    private static MultipartBody.Part buildCsvFilePart(File csvFile, String displayFileName) {
+        String safeName = (displayFileName != null && !displayFileName.trim().isEmpty())
+                ? displayFileName.trim()
+                : "statement.csv";
+        RequestBody body = RequestBody.create(csvFile, CSV_MEDIA_TYPE);
         return MultipartBody.Part.createFormData("file", safeName, body);
     }
 
