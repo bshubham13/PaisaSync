@@ -6,6 +6,7 @@
     android:layout_marginBottom="10dp"
     app:cardBackgroundColor="@color/ps_surface"
     app:cardCornerRadius="@dimen/ps_radius_lg"
+    app:cardElevation="0dp"
     app:strokeColor="@color/ps_border"
     app:strokeWidth="1dp">
 
@@ -16,10 +17,28 @@
         android:orientation="horizontal"
         android:padding="14dp">
 
+        <FrameLayout
+            android:id="@+id/accountIconChip"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_chip_info">
+
+            <ImageView
+                android:id="@+id/accountIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_landmark"
+                app:tint="@color/ps_info" />
+        </FrameLayout>
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical">
 
             <TextView
@@ -50,8 +69,8 @@
                 android:id="@+id/accountBalance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
-                android:textColor="@color/ps_accent" />
+                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
+                android:textColor="@color/ps_foreground" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -61,20 +80,22 @@
 
                 <ImageButton
                     android:id="@+id/editAccountBtn"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Edit account"
-                    android:src="@android:drawable/ic_menu_edit"
+                    android:src="@drawable/ic_edit"
                     app:tint="@color/ps_muted" />
 
                 <ImageButton
                     android:id="@+id/deleteAccountBtn"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Delete account"
-                    android:src="@android:drawable/ic_menu_delete"
+                    android:src="@drawable/ic_delete"
                     app:tint="@color/ps_neg" />
             </LinearLayout>
         </LinearLayout>

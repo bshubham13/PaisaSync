@@ -1,11 +1,10 @@
 import { Eye, EyeOff, TrendingUp } from 'lucide-react'
 import { formatINR, formatPercent } from '../../../lib/format'
-import type { MonthBalance } from '../mockData'
 
 interface BalanceHeroProps {
-  month: MonthBalance
   totalBalance: number
   accountCount: number
+  trend?: number | null
   hidden: boolean
   onToggleHidden: () => void
 }
@@ -15,9 +14,15 @@ interface BalanceHeroProps {
  * A restrained radial accent glow (the sole gradient in the identity)
  * behind an ember-gold-tinted surface makes the number feel significant.
  */
-export function BalanceHero({ month, totalBalance, accountCount, hidden, onToggleHidden }: BalanceHeroProps) {
-  const trend = month.trends.balance
-  const up = trend >= 0
+export function BalanceHero({
+  totalBalance,
+  accountCount,
+  trend = null,
+  hidden,
+  onToggleHidden,
+}: BalanceHeroProps) {
+  const hasTrend = trend !== null && trend !== undefined && Number.isFinite(trend)
+  const up = (trend ?? 0) >= 0
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-border bg-surface">
@@ -57,17 +62,19 @@ export function BalanceHero({ month, totalBalance, accountCount, hidden, onToggl
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums ${
-              up
-                ? 'border-pos/25 bg-pos/10 text-pos'
-                : 'border-neg/25 bg-neg/10 text-neg'
-            }`}
-          >
-            <TrendingUp className={`size-3.5 ${up ? '' : 'rotate-180'}`} />
-            {formatPercent(trend)}
-            <span className="font-normal text-faint">vs last month</span>
-          </span>
+          {hasTrend && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums ${
+                up
+                  ? 'border-pos/25 bg-pos/10 text-pos'
+                  : 'border-neg/25 bg-neg/10 text-neg'
+              }`}
+            >
+              <TrendingUp className={`size-3.5 ${up ? '' : 'rotate-180'}`} />
+              {formatPercent(trend)}
+              <span className="font-normal text-faint">vs last month</span>
+            </span>
+          )}
           <span className="text-xs text-faint">
             {accountCount} {accountCount === 1 ? 'account' : 'accounts'} · no debts
           </span>

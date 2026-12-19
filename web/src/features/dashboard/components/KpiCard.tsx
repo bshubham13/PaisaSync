@@ -4,9 +4,9 @@ import { Sparkline } from './Sparkline'
 
 interface KpiCardProps {
   label: string
-  value: number
-  trend: number
-  spark: number[]
+  value: number | null
+  trend?: number | null
+  spark?: number[] | null
   /** Tailwind accent color class for the icon chip (kept in the theme family). */
   accentClass: string
   /** Tailwind text color class for the trend value. */
@@ -16,20 +16,28 @@ interface KpiCardProps {
 }
 
 /**
- * A single KPI card: label, INR value, contextual trend and a tiny sparkline.
+ * A single KPI card: label, INR value, and optional contextual trend/sparkline (mock mode).
  * Value formatting is hidden together via the dashboard-wide visibility toggle.
  */
 export function KpiCard({
   label,
   value,
-  trend,
-  spark,
+  trend = null,
+  spark = null,
   accentClass,
   trendClass,
   icon: Icon,
   hidden,
 }: KpiCardProps) {
-  const up = trend >= 0
+  const hasTrend = trend !== null && trend !== undefined && Number.isFinite(trend)
+  const up = (trend ?? 0) >= 0
+
+  const formattedValue =
+    hidden
+      ? '₹ •••••'
+      : value !== null && value !== undefined && Number.isFinite(value)
+        ? formatINRCompact(value)
+        : '—'
 
   return (
     <article className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
@@ -40,22 +48,24 @@ export function KpiCard({
           </span>
           <span className="text-sm font-medium text-muted">{label}</span>
         </div>
-        <Sparkline data={spark} colorClass="text-muted" />
+        {spark && spark.length > 0 && <Sparkline data={spark} colorClass="text-muted" />}
       </div>
 
       <div>
         <p className="font-display text-2xl font-medium tracking-tight tabular-nums text-foreground">
-          {hidden ? '₹ •••••' : formatINRCompact(value)}
+          {formattedValue}
         </p>
       </div>
 
-      <div className="mt-auto flex items-center gap-2 border-t border-border pt-3">
-        <span className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${trendClass}`}>
-          {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
-          {formatPercent(trend)}
-        </span>
-        <span className="text-xs text-faint">vs last month</span>
-      </div>
+      {hasTrend && (
+        <div className="mt-auto flex items-center gap-2 border-t border-border pt-3">
+          <span className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${trendClass}`}>
+            {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+            {formatPercent(trend)}
+          </span>
+          <span className="text-xs text-faint">vs last month</span>
+        </div>
+      )}
     </article>
   )
 }

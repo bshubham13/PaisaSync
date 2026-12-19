@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+import com.paisasync.android.R;
 import com.paisasync.android.databinding.ItemCategoryBinding;
 import com.paisasync.android.domain.model.Category;
 import java.util.Objects;
@@ -92,8 +93,8 @@ public class CategoriesAdapter extends ListAdapter<Category, CategoriesAdapter.C
                 );
                 binding.archiveRestoreBtn.setImageResource(
                         category.isArchived()
-                                ? android.R.drawable.ic_menu_revert
-                                : android.R.drawable.ic_menu_close_clear_cancel
+                                ? R.drawable.ic_restore
+                                : R.drawable.ic_archive
                 );
 
                 boolean canDelete = category.canDelete();

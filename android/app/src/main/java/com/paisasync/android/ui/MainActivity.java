@@ -54,12 +54,16 @@ public class MainActivity extends AppCompatActivity {
         binding.topAppBar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.settingsFragment) {
                 NavDestination current = navController.getCurrentDestination();
-                if (current == null || current.getId() != R.id.settingsFragment) {
-                    NavOptions options = new NavOptions.Builder()
-                            .setLaunchSingleTop(true)
-                            .build();
-                    navController.navigate(R.id.settingsFragment, null, options);
+                if (current != null && current.getId() == R.id.settingsFragment) {
+                    return true;
                 }
+                if (navController.popBackStack(R.id.settingsFragment, false)) {
+                    return true;
+                }
+                NavOptions options = new NavOptions.Builder()
+                        .setLaunchSingleTop(true)
+                        .build();
+                navController.navigate(R.id.settingsFragment, null, options);
                 return true;
             }
             return false;
@@ -86,7 +90,43 @@ public class MainActivity extends AppCompatActivity {
         if (destination.getLabel() != null) {
             binding.topAppBar.setTitle(destination.getLabel());
         }
+        int subtitleRes = resolveSubtitleRes(destination.getId());
+        binding.topAppBar.setSubtitle(subtitleRes != 0 ? getString(subtitleRes) : null);
         syncBottomNavigationSelection(binding.bottomNav.getMenu(), destination.getId());
+    }
+
+    static int resolveSubtitleRes(int destinationId) {
+        if (destinationId == R.id.overviewFragment) {
+            return R.string.subtitle_overview;
+        }
+        if (destinationId == R.id.transactionsFragment) {
+            return R.string.subtitle_transactions;
+        }
+        if (destinationId == R.id.accountsFragment) {
+            return R.string.subtitle_accounts;
+        }
+        if (destinationId == R.id.budgetsFragment) {
+            return R.string.subtitle_budgets;
+        }
+        if (destinationId == R.id.analyticsFragment) {
+            return R.string.subtitle_analytics;
+        }
+        if (destinationId == R.id.settingsFragment) {
+            return R.string.subtitle_settings;
+        }
+        if (destinationId == R.id.categoriesFragment) {
+            return R.string.subtitle_categories;
+        }
+        if (destinationId == R.id.helpFaqFragment) {
+            return R.string.subtitle_help_faq;
+        }
+        if (destinationId == R.id.aboutFragment) {
+            return R.string.subtitle_about;
+        }
+        if (destinationId == R.id.exportDataFragment) {
+            return R.string.subtitle_export_data;
+        }
+        return 0;
     }
 
     /**
@@ -108,14 +148,22 @@ public class MainActivity extends AppCompatActivity {
         menu.setGroupCheckable(0, true, true);
     }
 
+    static boolean isSecondaryDestination(int destinationId) {
+        return destinationId == R.id.settingsFragment
+                || destinationId == R.id.categoriesFragment
+                || destinationId == R.id.helpFaqFragment
+                || destinationId == R.id.aboutFragment
+                || destinationId == R.id.exportDataFragment;
+    }
+
     /**
-     * When on Settings, tapping the previously active bottom-nav tab triggers reselection
-     * because BottomNavigationView retains its internal selectedItemId; pop back to that tab
-     * (or navigate to it) while preserving normal no-op reselection on top-level tabs.
+     * When on Settings or a Settings sub-screen, tapping the previously active bottom-nav tab
+     * triggers reselection because BottomNavigationView retains its internal selectedItemId;
+     * pop back to that tab (or navigate to it) while preserving normal no-op reselection on top-level tabs.
      */
     static boolean handleBottomNavReselected(@NonNull NavController navController, @NonNull MenuItem item) {
         NavDestination current = navController.getCurrentDestination();
-        if (current == null || current.getId() != R.id.settingsFragment) {
+        if (current == null || !isSecondaryDestination(current.getId())) {
             return false;
         }
         if (navController.popBackStack(item.getItemId(), false)) {

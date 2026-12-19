@@ -161,4 +161,10 @@ public class AnalyticsViewModelTest {
             return null;
         }).when(repository).getInsights(eq(tf), any());
     }
+
+    @Test
+    public void formatMonthOptionFormatsHumanReadableMonth() {
+        assertEquals("December 2026", AnalyticsFragment.formatMonthOption("2026-12"));
+        assertEquals("January 2027", AnalyticsFragment.formatMonthOption("2027-01"));
+    }
 }

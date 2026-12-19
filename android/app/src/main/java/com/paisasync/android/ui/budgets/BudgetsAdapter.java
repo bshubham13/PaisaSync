@@ -1,6 +1,7 @@
 package com.paisasync.android.ui.budgets;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -13,6 +14,7 @@ import com.paisasync.android.core.money.MoneyFormat;
 import com.paisasync.android.databinding.ItemBudgetBinding;
 import com.paisasync.android.domain.model.Budget;
 import com.paisasync.android.domain.model.Category;
+import com.paisasync.android.ui.transactions.CategoryIconResolver;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -97,40 +99,67 @@ public class BudgetsAdapter extends ListAdapter<Budget, BudgetsAdapter.BudgetVie
                     : (category.isArchived() ? category.getName() + " (archived)" : category.getName());
             binding.budgetCategoryName.setText(categoryLabel);
 
-            binding.budgetAmounts.setText(
-                    MoneyFormat.formatPaise(budget.getSpentPaise())
-                            + " / "
-                            + MoneyFormat.formatPaise(budget.getLimitPaise())
-            );
+            if (category != null) {
+                binding.budgetIconChip.setBackgroundResource(
+                        CategoryIconResolver.resolveChipBackground(category.getAccentClass())
+                );
+                binding.budgetIcon.setImageResource(
+                        CategoryIconResolver.resolveIcon(category.getIconKey())
+                );
+                binding.budgetIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(
+                        ctx,
+                        CategoryIconResolver.resolveIconTint(category.getAccentClass())
+                )));
+            } else {
+                binding.budgetIconChip.setBackgroundResource(R.drawable.bg_chip_muted);
+                binding.budgetIcon.setImageResource(R.drawable.ic_tag);
+                binding.budgetIcon.setImageTintList(
+                        ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.ps_muted))
+                );
+            }
 
-            int progress = (int) Math.max(0L, Math.min(100L, Math.round(budget.getPercentUsed())));
+            long txCount = budget.getTransactionCount();
+            binding.budgetExpenseCount.setText(txCount == 1 ? "1 expense" : txCount + " expenses");
+
+            binding.budgetSpentAmount.setText(MoneyFormat.formatPaise(budget.getSpentPaise()));
+            binding.budgetLimitAmount.setText("of " + MoneyFormat.formatPaise(budget.getLimitPaise()));
+
+            double pct = Double.isFinite(budget.getPercentUsed()) && budget.getPercentUsed() >= 0
+                    ? budget.getPercentUsed()
+                    : 0.0;
+            int progress = (int) Math.max(0L, Math.min(100L, Math.round(pct)));
             binding.budgetProgressBar.setProgressCompat(progress, false);
 
             int statusColor;
+            int pillBgRes;
             String statusLabel;
             if (Budget.STATUS_EXCEEDED.equals(budget.getStatus())) {
                 statusColor = ContextCompat.getColor(ctx, R.color.ps_neg);
-                statusLabel = "Exceeded";
+                pillBgRes = R.drawable.bg_pill_neg;
+                statusLabel = "Overspent";
             } else if (Budget.STATUS_WARNING.equals(budget.getStatus())) {
                 statusColor = ContextCompat.getColor(ctx, R.color.ps_warn);
-                statusLabel = "Warning";
+                pillBgRes = R.drawable.bg_pill_warn;
+                statusLabel = "Near limit";
             } else {
                 statusColor = ContextCompat.getColor(ctx, R.color.ps_pos);
+                pillBgRes = R.drawable.bg_pill_pos;
                 statusLabel = "On track";
             }
+            binding.budgetStatusPill.setText(statusLabel);
+            binding.budgetStatusPill.setBackgroundResource(pillBgRes);
+            binding.budgetStatusPill.setTextColor(statusColor);
             binding.budgetProgressBar.setIndicatorColor(statusColor);
-            binding.budgetStatusMeta.setTextColor(statusColor);
 
-            String remainingText = budget.getRemainingPaise() >= 0
-                    ? MoneyFormat.formatPaise(budget.getRemainingPaise()) + " left"
-                    : MoneyFormat.formatPaise(Math.abs(budget.getRemainingPaise())) + " over";
-            long txCount = budget.getTransactionCount();
-            String txLabel = txCount == 1 ? "1 expense" : txCount + " expenses";
-
-            binding.budgetStatusMeta.setText(
-                    String.format(Locale.ROOT, "%s · %.1f%% · %s · %s",
-                            statusLabel, budget.getPercentUsed(), remainingText, txLabel)
+            boolean over = budget.getRemainingPaise() < 0;
+            String remainingText = over
+                    ? "Over by " + MoneyFormat.formatPaise(Math.abs(budget.getRemainingPaise()))
+                    : MoneyFormat.formatPaise(budget.getRemainingPaise()) + " left";
+            binding.budgetRemainingText.setText(remainingText);
+            binding.budgetRemainingText.setTextColor(
+                    ContextCompat.getColor(ctx, over ? R.color.ps_neg : R.color.ps_muted)
             );
+            binding.budgetPercentText.setText(String.format(Locale.US, "%.1f%%", pct));
 
             binding.editBudgetBtn.setOnClickListener(v -> listener.onEditBudget(budget));
             binding.deleteBudgetBtn.setOnClickListener(v -> listener.onDeleteBudget(budget));

@@ -10,21 +10,34 @@ import {
 import { formatINRCompact } from '../../../lib/format'
 import { usePrefersReducedMotion } from '../../../lib/usePrefersReducedMotion'
 import { CHART, ChartTooltip } from './chartTheme'
-import type { MonthBalance } from '../mockData'
 
-interface CashFlowChartProps {
-  month: MonthBalance
+export interface CashFlowEntry {
+  day: string
+  income: number
+  expenses: number
 }
 
-/** Cash flow — income vs expenses across the month's weeks. */
-export function CashFlowChart({ month }: CashFlowChartProps) {
+interface CashFlowChartProps {
+  cashFlow: readonly CashFlowEntry[]
+}
+
+/** Cash flow — income vs expenses across periods. */
+export function CashFlowChart({ cashFlow }: CashFlowChartProps) {
   const reduced = usePrefersReducedMotion()
+
+  if (cashFlow.length === 0) {
+    return (
+      <div className="grid h-72 w-full place-items-center text-sm text-muted">
+        No cash-flow data available yet.
+      </div>
+    )
+  }
 
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={month.cashFlow}
+          data={[...cashFlow]}
           margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
           barCategoryGap="28%"
           barGap="18%"

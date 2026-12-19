@@ -3,10 +3,14 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatINR, formatINRCompact } from '../../../lib/format'
 import { usePrefersReducedMotion } from '../../../lib/usePrefersReducedMotion'
 import { CATEGORY_COLORS } from './chartTheme'
-import type { MonthBalance } from '../mockData'
+
+export interface SpendingCategoryEntry {
+  name: string
+  value: number
+}
 
 interface SpendingBreakdownProps {
-  month: MonthBalance
+  categories: readonly SpendingCategoryEntry[]
 }
 
 interface DonutEntry {
@@ -37,24 +41,34 @@ function DonutTooltip(props: { active?: boolean; payload?: { payload: DonutEntry
 }
 
 /** Spending breakdown — category donut with a ranked legend. */
-export function SpendingBreakdown({ month }: SpendingBreakdownProps) {
+export function SpendingBreakdown({ categories }: SpendingBreakdownProps) {
   const reduced = usePrefersReducedMotion()
   const [hovered, setHovered] = useState<number | null>(null)
 
   const total = useMemo(
-    () => month.categories.reduce((sum, c) => sum + c.value, 0),
-    [month.categories],
+    () => categories.reduce((sum, c) => sum + c.value, 0),
+    [categories],
   )
 
   const data: DonutEntry[] = useMemo(
     () =>
-      month.categories.map((c, i) => ({
-        ...c,
-        color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
-        pct: (c.value / total) * 100,
-      })),
-    [month.categories, total],
+      total > 0
+        ? categories.map((c, i) => ({
+            ...c,
+            color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
+            pct: (c.value / total) * 100,
+          }))
+        : [],
+    [categories, total],
   )
+
+  if (data.length === 0) {
+    return (
+      <div className="grid h-56 w-full place-items-center text-sm text-muted">
+        No expenses recorded for this period.
+      </div>
+    )
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center">

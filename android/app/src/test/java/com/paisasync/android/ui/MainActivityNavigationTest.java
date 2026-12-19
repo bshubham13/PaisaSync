@@ -1,5 +1,6 @@
 package com.paisasync.android.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -101,5 +102,45 @@ public class MainActivityNavigationTest {
 
         assertFalse(MainActivity.handleBottomNavReselected(navController, analyticsItem));
         verify(navController, never()).popBackStack(R.id.analyticsFragment, false);
+    }
+
+    @Test
+    public void resolveSubtitleResMapsAllSixDestinations() {
+        assertEquals(R.string.subtitle_overview, MainActivity.resolveSubtitleRes(R.id.overviewFragment));
+        assertEquals(R.string.subtitle_transactions, MainActivity.resolveSubtitleRes(R.id.transactionsFragment));
+        assertEquals(R.string.subtitle_accounts, MainActivity.resolveSubtitleRes(R.id.accountsFragment));
+        assertEquals(R.string.subtitle_budgets, MainActivity.resolveSubtitleRes(R.id.budgetsFragment));
+        assertEquals(R.string.subtitle_analytics, MainActivity.resolveSubtitleRes(R.id.analyticsFragment));
+        assertEquals(R.string.subtitle_settings, MainActivity.resolveSubtitleRes(R.id.settingsFragment));
+        assertEquals(R.string.subtitle_categories, MainActivity.resolveSubtitleRes(R.id.categoriesFragment));
+        assertEquals(R.string.subtitle_help_faq, MainActivity.resolveSubtitleRes(R.id.helpFaqFragment));
+        assertEquals(R.string.subtitle_about, MainActivity.resolveSubtitleRes(R.id.aboutFragment));
+        assertEquals(R.string.subtitle_export_data, MainActivity.resolveSubtitleRes(R.id.exportDataFragment));
+        assertEquals(0, MainActivity.resolveSubtitleRes(-1));
+    }
+
+    @Test
+    public void settingsSubScreensClearBottomNavAndSupportReselectPop() {
+        int[] subScreens = {
+                R.id.categoriesFragment,
+                R.id.helpFaqFragment,
+                R.id.aboutFragment,
+                R.id.exportDataFragment
+        };
+        for (int destId : subScreens) {
+            when(menu.findItem(destId)).thenReturn(null);
+            MainActivity.syncBottomNavigationSelection(menu, destId);
+            assertTrue(MainActivity.isSecondaryDestination(destId));
+
+            NavController navController = mock(NavController.class);
+            NavDestination dest = mock(NavDestination.class);
+            when(dest.getId()).thenReturn(destId);
+            when(navController.getCurrentDestination()).thenReturn(dest);
+            when(overviewItem.getItemId()).thenReturn(R.id.overviewFragment);
+            when(navController.popBackStack(R.id.overviewFragment, false)).thenReturn(true);
+
+            assertTrue(MainActivity.handleBottomNavReselected(navController, overviewItem));
+            verify(navController).popBackStack(R.id.overviewFragment, false);
+        }
     }
 }

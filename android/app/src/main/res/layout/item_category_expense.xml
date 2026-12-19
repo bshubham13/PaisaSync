@@ -26,7 +26,7 @@
             android:id="@+id/catRowValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+            android:textAppearance="@style/TextAppearance.PaisaSync.MoneyBody"
             android:textColor="@color/ps_muted" />
     </LinearLayout>
 

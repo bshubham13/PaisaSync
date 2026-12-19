@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
@@ -16,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.paisasync.android.PaisaSyncApp;
+import com.paisasync.android.R;
 import com.paisasync.android.core.money.MoneyFormat;
 import com.paisasync.android.core.network.UiState;
 import com.paisasync.android.data.mapper.TransactionMapper;
@@ -29,6 +31,8 @@ import com.paisasync.android.domain.model.BudgetSummary;
 import com.paisasync.android.domain.model.Category;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +41,8 @@ import java.util.Locale;
 public class BudgetsFragment extends Fragment {
 
     private static final String STATE_MONTH = "selected_budget_month";
+    private static final DateTimeFormatter MONTH_DISPLAY_FORMAT =
+            DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 
     private FragmentBudgetsBinding binding;
     private BudgetsViewModel viewModel;
@@ -97,7 +103,9 @@ public class BudgetsFragment extends Fragment {
 
         viewModel.getSelectedMonth().observe(getViewLifecycleOwner(), month -> {
             if (binding != null && month != null) {
-                binding.monthLabel.setText(month);
+                String label = formatMonthLabel(month);
+                binding.monthLabel.setText(label);
+                binding.emptyTitle.setText("No budgets for " + label);
             }
         });
         viewModel.getCategories().observe(getViewLifecycleOwner(), cats -> adapter.updateCategories(cats));
@@ -167,20 +175,58 @@ public class BudgetsFragment extends Fragment {
 
     private void bindSummary(BudgetSummary summary) {
         binding.summaryCard.setVisibility(View.VISIBLE);
-        binding.summaryHeadline.setText(
-                MoneyFormat.formatPaise(summary.getTotalSpentPaise())
-                        + " of "
-                        + MoneyFormat.formatPaise(summary.getTotalLimitPaise())
-                        + String.format(Locale.ROOT, " (%.1f%%)", summary.getPercentUsed())
+        binding.summaryTotalBudgeted.setText(MoneyFormat.formatPaise(summary.getTotalLimitPaise()));
+        binding.summarySpentSoFar.setText(MoneyFormat.formatPaise(summary.getTotalSpentPaise()));
+
+        boolean over = summary.getTotalRemainingPaise() < 0;
+        binding.summaryRemainingLabel.setText(over ? "OVERSPENT" : "REMAINING");
+        binding.summaryRemainingValue.setText(
+                MoneyFormat.formatPaise(Math.abs(summary.getTotalRemainingPaise()))
         );
-        String remaining = summary.getTotalRemainingPaise() >= 0
-                ? MoneyFormat.formatPaise(summary.getTotalRemainingPaise()) + " remaining"
-                : MoneyFormat.formatPaise(Math.abs(summary.getTotalRemainingPaise())) + " over budget";
-        binding.summaryMeta.setText(
-                remaining
-                        + " · " + summary.getWarningCount() + " warning"
-                        + " · " + summary.getExceededCount() + " exceeded"
+        binding.summaryRemainingValue.setTextColor(ContextCompat.getColor(
+                requireContext(),
+                over ? R.color.ps_neg : R.color.ps_pos
+        ));
+
+        double pct = Double.isFinite(summary.getPercentUsed()) && summary.getPercentUsed() >= 0
+                ? summary.getPercentUsed()
+                : 0.0;
+        int progress = (int) Math.max(0L, Math.min(100L, Math.round(pct)));
+        binding.summaryProgressBar.setProgressCompat(progress, false);
+        int barColorRes = pct > 100.0
+                ? R.color.ps_neg
+                : (pct >= 80.0 ? R.color.ps_warn : R.color.ps_pos);
+        binding.summaryProgressBar.setIndicatorColor(
+                ContextCompat.getColor(requireContext(), barColorRes)
         );
+        binding.summaryPercentText.setText(
+                String.format(Locale.US, "%.1f%% of monthly budget used", pct)
+        );
+
+        if (summary.getWarningCount() > 0) {
+            binding.summaryWarningCount.setVisibility(View.VISIBLE);
+            binding.summaryWarningCount.setText(summary.getWarningCount() + " near limit");
+        } else {
+            binding.summaryWarningCount.setVisibility(View.GONE);
+        }
+
+        if (summary.getExceededCount() > 0) {
+            binding.summaryExceededCount.setVisibility(View.VISIBLE);
+            binding.summaryExceededCount.setText(summary.getExceededCount() + " overspent");
+        } else {
+            binding.summaryExceededCount.setVisibility(View.GONE);
+        }
+    }
+
+    static String formatMonthLabel(@Nullable String monthKey) {
+        if (monthKey == null || monthKey.trim().isEmpty()) {
+            return "";
+        }
+        try {
+            return YearMonth.parse(monthKey.trim()).format(MONTH_DISPLAY_FORMAT);
+        } catch (Exception ex) {
+            return monthKey;
+        }
     }
 
     private void showBudgetDialog(@Nullable Budget existing) {

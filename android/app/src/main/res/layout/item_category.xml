@@ -42,29 +42,32 @@
 
         <ImageButton
             android:id="@+id/renameCategoryBtn"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Rename category"
-            android:src="@android:drawable/ic_menu_edit"
+            android:src="@drawable/ic_edit"
             app:tint="@color/ps_muted" />
 
         <ImageButton
             android:id="@+id/archiveRestoreBtn"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Archive or restore category"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_restore"
             app:tint="@color/ps_warn" />
 
         <ImageButton
             android:id="@+id/deleteCategoryBtn"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Delete category"
-            android:src="@android:drawable/ic_menu_delete"
+            android:src="@drawable/ic_delete"
             app:tint="@color/ps_neg" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
