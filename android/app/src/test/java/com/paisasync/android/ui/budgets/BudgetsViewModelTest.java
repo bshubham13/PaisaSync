@@ -209,4 +209,10 @@ public class BudgetsViewModelTest {
     private static BudgetSummary sampleSummary() {
         return new BudgetSummary(100000L, 80000L, 20000L, 80.0, 1, 0);
     }
+
+    @Test
+    public void formatMonthLabelFormatsDecemberAndJanuaryRollover() {
+        assertEquals("December 2026", BudgetsFragment.formatMonthLabel("2026-12"));
+        assertEquals("January 2027", BudgetsFragment.formatMonthLabel("2027-01"));
+    }
 }
