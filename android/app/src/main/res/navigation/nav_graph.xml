@@ -28,4 +28,16 @@
         android:id="@+id/settingsFragment"
         android:name="com.paisasync.android.ui.settings.SettingsFragment"
         android:label="@string/nav_settings" />
+    <fragment
+        android:id="@+id/categoriesFragment"
+        android:name="com.paisasync.android.ui.settings.CategoriesFragment"
+        android:label="@string/nav_categories" />
+    <fragment
+        android:id="@+id/helpFaqFragment"
+        android:name="com.paisasync.android.ui.settings.HelpFaqFragment"
+        android:label="@string/nav_help_faq" />
+    <fragment
+        android:id="@+id/aboutFragment"
+        android:name="com.paisasync.android.ui.settings.AboutFragment"
+        android:label="@string/nav_about" />
 </navigation>
