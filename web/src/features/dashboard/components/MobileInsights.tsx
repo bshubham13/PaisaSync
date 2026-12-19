@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { CashFlowChart } from './CashFlowChart'
-import { SpendingBreakdown } from './SpendingBreakdown'
+import { CashFlowChart, type CashFlowEntry } from './CashFlowChart'
+import { SpendingBreakdown, type SpendingCategoryEntry } from './SpendingBreakdown'
 import { CHART } from './chartTheme'
-import type { MonthBalance } from '../mockData'
 
 type InsightsMode = 'cashflow' | 'spending'
 
 interface MobileInsightsProps {
-  month: MonthBalance
+  cashFlow: readonly CashFlowEntry[]
+  categories: readonly SpendingCategoryEntry[]
+  cashFlowSubtitle?: string
 }
 
 const MODES: { id: InsightsMode; label: string }[] = [
@@ -24,7 +25,11 @@ const MODES: { id: InsightsMode; label: string }[] = [
  * The desktop markup is rendered by a separate block so each layout is fully
  * isolated and neither depends on the other.
  */
-export function MobileInsights({ month }: MobileInsightsProps) {
+export function MobileInsights({
+  cashFlow,
+  categories,
+  cashFlowSubtitle = 'Income and expenses, week by week',
+}: MobileInsightsProps) {
   const [mode, setMode] = useState<InsightsMode>('cashflow')
 
   // --- Desktop layout (xl+): the two original panels, untouched. ---
@@ -37,7 +42,7 @@ export function MobileInsights({ month }: MobileInsightsProps) {
             <h3 className="font-display text-lg font-medium tracking-tight text-foreground">
               Cash flow
             </h3>
-            <p className="mt-0.5 text-sm text-muted">Income and expenses, week by week</p>
+            <p className="mt-0.5 text-sm text-muted">{cashFlowSubtitle}</p>
           </div>
           <div className="flex items-center gap-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5">
@@ -58,7 +63,7 @@ export function MobileInsights({ month }: MobileInsightsProps) {
             </span>
           </div>
         </div>
-        <CashFlowChart month={month} />
+        <CashFlowChart cashFlow={cashFlow} />
       </section>
 
       {/* Spending breakdown panel */}
@@ -69,7 +74,7 @@ export function MobileInsights({ month }: MobileInsightsProps) {
           </h3>
           <p className="mt-0.5 text-sm text-muted">Spending by category this period</p>
         </div>
-        <SpendingBreakdown month={month} />
+        <SpendingBreakdown categories={categories} />
       </section>
     </div>
   )
@@ -115,7 +120,7 @@ export function MobileInsights({ month }: MobileInsightsProps) {
         role="tabpanel"
         aria-label={mode === 'cashflow' ? 'Cash flow' : 'Spending breakdown'}
       >
-        {mode === 'cashflow' ? <CashFlowChart month={month} /> : <SpendingBreakdown month={month} />}
+        {mode === 'cashflow' ? <CashFlowChart cashFlow={cashFlow} /> : <SpendingBreakdown categories={categories} />}
       </div>
     </section>
   )
