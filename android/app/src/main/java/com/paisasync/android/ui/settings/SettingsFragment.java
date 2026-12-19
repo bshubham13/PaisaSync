@@ -39,6 +39,8 @@ public class SettingsFragment extends Fragment {
         binding.tvSettingsFooter.setText("PaisaSync · Version " + version);
 
         binding.rowExportData.setOnClickListener(v -> navigateTo(R.id.exportDataFragment));
+        binding.rowRestoreBackup.setOnClickListener(v -> navigateTo(R.id.restoreBackupFragment));
+        binding.rowImportCsv.setOnClickListener(v -> navigateTo(R.id.importCsvFragment));
         binding.rowManageCategories.setOnClickListener(v -> navigateTo(R.id.categoriesFragment));
         binding.rowHelpFaq.setOnClickListener(v -> navigateTo(R.id.helpFaqFragment));
         binding.rowAboutPaisaSync.setOnClickListener(v -> navigateTo(R.id.aboutFragment));

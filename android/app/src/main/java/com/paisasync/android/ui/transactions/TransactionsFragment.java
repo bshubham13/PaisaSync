@@ -68,6 +68,7 @@ public class TransactionsFragment extends Fragment {
     private FragmentTransactionsBinding binding;
     private TransactionsViewModel viewModel;
     private TransactionsAdapter adapter;
+    private long lastSeenRestoreGen = -1L;
     private boolean suppressingChipCallback = false;
     private boolean suppressingSearchCallback = false;
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
@@ -169,6 +170,17 @@ public class TransactionsFragment extends Fragment {
             if (msg != null && !msg.isEmpty() && binding != null) {
                 Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
                 viewModel.clearMessage();
+            }
+        });
+
+        if (lastSeenRestoreGen < 0L) {
+            Long currentGen = app.getRestoreGeneration().getValue();
+            lastSeenRestoreGen = currentGen != null ? currentGen : 0L;
+        }
+        app.getRestoreGeneration().observe(getViewLifecycleOwner(), gen -> {
+            if (gen != null && gen > lastSeenRestoreGen) {
+                lastSeenRestoreGen = gen;
+                viewModel.refreshAll();
             }
         });
 

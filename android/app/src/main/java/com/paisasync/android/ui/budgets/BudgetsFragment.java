@@ -47,6 +47,7 @@ public class BudgetsFragment extends Fragment {
     private FragmentBudgetsBinding binding;
     private BudgetsViewModel viewModel;
     private BudgetsAdapter adapter;
+    private long lastSeenRestoreGen = -1L;
 
     @Nullable
     @Override
@@ -119,6 +120,17 @@ public class BudgetsFragment extends Fragment {
             if (msg != null && !msg.isEmpty() && binding != null) {
                 Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_SHORT).show();
                 viewModel.clearMessage();
+            }
+        });
+
+        if (lastSeenRestoreGen < 0L) {
+            Long currentGen = app.getRestoreGeneration().getValue();
+            lastSeenRestoreGen = currentGen != null ? currentGen : 0L;
+        }
+        app.getRestoreGeneration().observe(getViewLifecycleOwner(), gen -> {
+            if (gen != null && gen > lastSeenRestoreGen) {
+                lastSeenRestoreGen = gen;
+                viewModel.refreshAll();
             }
         });
 

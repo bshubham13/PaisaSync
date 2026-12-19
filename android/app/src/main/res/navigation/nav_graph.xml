@@ -45,4 +45,14 @@
         android:id="@+id/exportDataFragment"
         android:name="com.paisasync.android.ui.settings.ExportDataFragment"
         android:label="@string/nav_export_data" />
+
+    <fragment
+        android:id="@+id/restoreBackupFragment"
+        android:name="com.paisasync.android.ui.settings.RestoreBackupFragment"
+        android:label="@string/nav_restore_backup" />
+
+    <fragment
+        android:id="@+id/importCsvFragment"
+        android:name="com.paisasync.android.ui.settings.ImportCsvFragment"
+        android:label="@string/nav_import_csv" />
 </navigation>

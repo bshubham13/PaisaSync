@@ -116,6 +116,8 @@ public class MainActivityNavigationTest {
         assertEquals(R.string.subtitle_help_faq, MainActivity.resolveSubtitleRes(R.id.helpFaqFragment));
         assertEquals(R.string.subtitle_about, MainActivity.resolveSubtitleRes(R.id.aboutFragment));
         assertEquals(R.string.subtitle_export_data, MainActivity.resolveSubtitleRes(R.id.exportDataFragment));
+        assertEquals(R.string.subtitle_restore_backup, MainActivity.resolveSubtitleRes(R.id.restoreBackupFragment));
+        assertEquals(R.string.subtitle_import_csv, MainActivity.resolveSubtitleRes(R.id.importCsvFragment));
         assertEquals(0, MainActivity.resolveSubtitleRes(-1));
     }
 
@@ -125,7 +127,9 @@ public class MainActivityNavigationTest {
                 R.id.categoriesFragment,
                 R.id.helpFaqFragment,
                 R.id.aboutFragment,
-                R.id.exportDataFragment
+                R.id.exportDataFragment,
+                R.id.restoreBackupFragment,
+                R.id.importCsvFragment
         };
         for (int destId : subScreens) {
             when(menu.findItem(destId)).thenReturn(null);
