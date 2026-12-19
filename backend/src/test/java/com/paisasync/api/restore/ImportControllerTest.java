@@ -36,6 +36,12 @@ class ImportControllerTest {
     @MockitoBean
     private JsonRestoreService jsonRestoreService;
 
+    @MockitoBean
+    private CsvImportPreviewService csvImportPreviewService;
+
+    @MockitoBean
+    private CsvImportCommitService csvImportCommitService;
+
     @Test
     void previewAndCommitReturnExpectedContractsAnd409OnStaleWorkspace() throws Exception {
         MockMultipartFile file = new MockMultipartFile(
