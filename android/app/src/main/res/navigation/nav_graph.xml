@@ -40,4 +40,9 @@
         android:id="@+id/aboutFragment"
         android:name="com.paisasync.android.ui.settings.AboutFragment"
         android:label="@string/nav_about" />
+
+    <fragment
+        android:id="@+id/exportDataFragment"
+        android:name="com.paisasync.android.ui.settings.ExportDataFragment"
+        android:label="@string/nav_export_data" />
 </navigation>

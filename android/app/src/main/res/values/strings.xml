@@ -11,6 +11,7 @@
     <string name="nav_categories">Manage Categories</string>
     <string name="nav_help_faq">Help &amp; FAQ</string>
     <string name="nav_about">About PaisaSync</string>
+    <string name="nav_export_data">Export Data</string>
 
     <string name="subtitle_overview">Your financial picture at a glance</string>
     <string name="subtitle_transactions">Every transaction, recorded and searchable</string>
@@ -21,6 +22,7 @@
     <string name="subtitle_categories">Built-in and custom expense &amp; income categories</string>
     <string name="subtitle_help_faq">How PaisaSync tracks your money</string>
     <string name="subtitle_about">Version and open-source licenses</string>
+    <string name="subtitle_export_data">Export your financial data as CSV or JSON</string>
 
     <string name="retry">Retry</string>
     <string name="loading">Loading…</string>

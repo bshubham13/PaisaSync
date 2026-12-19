@@ -123,6 +123,9 @@ public class MainActivity extends AppCompatActivity {
         if (destinationId == R.id.aboutFragment) {
             return R.string.subtitle_about;
         }
+        if (destinationId == R.id.exportDataFragment) {
+            return R.string.subtitle_export_data;
+        }
         return 0;
     }
 
@@ -149,7 +152,8 @@ public class MainActivity extends AppCompatActivity {
         return destinationId == R.id.settingsFragment
                 || destinationId == R.id.categoriesFragment
                 || destinationId == R.id.helpFaqFragment
-                || destinationId == R.id.aboutFragment;
+                || destinationId == R.id.aboutFragment
+                || destinationId == R.id.exportDataFragment;
     }
 
     /**

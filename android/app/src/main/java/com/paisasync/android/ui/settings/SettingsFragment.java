@@ -38,6 +38,7 @@ public class SettingsFragment extends Fragment {
         binding.tvAboutVersionSubtitle.setText("Version " + version + " · Open-source licenses");
         binding.tvSettingsFooter.setText("PaisaSync · Version " + version);
 
+        binding.rowExportData.setOnClickListener(v -> navigateTo(R.id.exportDataFragment));
         binding.rowManageCategories.setOnClickListener(v -> navigateTo(R.id.categoriesFragment));
         binding.rowHelpFaq.setOnClickListener(v -> navigateTo(R.id.helpFaqFragment));
         binding.rowAboutPaisaSync.setOnClickListener(v -> navigateTo(R.id.aboutFragment));
