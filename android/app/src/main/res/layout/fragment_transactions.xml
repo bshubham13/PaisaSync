@@ -174,7 +174,7 @@
         android:layout_margin="16dp"
         android:contentDescription="Add transaction"
         app:backgroundTint="@color/ps_accent"
-        app:srcCompat="@android:drawable/ic_input_add"
+        app:srcCompat="@drawable/ic_add"
         app:tint="@color/ps_on_accent" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

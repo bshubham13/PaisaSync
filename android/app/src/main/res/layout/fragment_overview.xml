@@ -26,14 +26,15 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/ps_surface"
+                    app:cardBackgroundColor="@android:color/transparent"
                     app:cardCornerRadius="@dimen/ps_radius_lg"
-                    app:strokeColor="@color/ps_border"
-                    app:strokeWidth="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_balance_hero"
                         android:orientation="vertical"
                         android:padding="16dp">
 
@@ -49,8 +50,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium"
-                            android:textColor="@color/ps_accent" />
+                            android:textAppearance="@style/TextAppearance.PaisaSync.DisplayBalance"
+                            android:textColor="@color/ps_foreground" />
 
                         <LinearLayout
                             android:id="@+id/accountsContainer"
@@ -107,7 +108,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
                                     android:textColor="@color/ps_pos" />
                             </LinearLayout>
 
@@ -129,7 +130,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                    android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
                                     android:textColor="@color/ps_neg" />
                             </LinearLayout>
                         </LinearLayout>
@@ -139,7 +140,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                            android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
                             android:textColor="@color/ps_foreground" />
 
                         <TextView

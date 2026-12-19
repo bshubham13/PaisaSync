@@ -111,7 +111,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
                                 android:textColor="@color/ps_pos" />
 
                             <TextView
@@ -119,7 +119,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyMedium"
                                 android:textColor="@color/ps_neg" />
 
                             <TextView
@@ -127,7 +127,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
-                                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
                                 android:textColor="@color/ps_foreground" />
 
                             <TextView

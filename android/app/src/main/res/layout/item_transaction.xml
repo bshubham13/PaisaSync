@@ -52,7 +52,7 @@
                 android:id="@+id/txAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                android:textAppearance="@style/TextAppearance.PaisaSync.MoneyTitle"
                 android:textColor="@color/ps_foreground" />
 
             <LinearLayout
@@ -63,20 +63,22 @@
 
                 <ImageButton
                     android:id="@+id/editTxBtn"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Edit transaction"
-                    android:src="@android:drawable/ic_menu_edit"
+                    android:src="@drawable/ic_edit"
                     app:tint="@color/ps_muted" />
 
                 <ImageButton
                     android:id="@+id/deleteTxBtn"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:padding="12dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Delete transaction"
-                    android:src="@android:drawable/ic_menu_delete"
+                    android:src="@drawable/ic_delete"
                     app:tint="@color/ps_neg" />
             </LinearLayout>
         </LinearLayout>

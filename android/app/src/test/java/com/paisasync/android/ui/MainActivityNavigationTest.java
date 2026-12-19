@@ -1,5 +1,6 @@
 package com.paisasync.android.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -101,5 +102,16 @@ public class MainActivityNavigationTest {
 
         assertFalse(MainActivity.handleBottomNavReselected(navController, analyticsItem));
         verify(navController, never()).popBackStack(R.id.analyticsFragment, false);
+    }
+
+    @Test
+    public void resolveSubtitleResMapsAllSixDestinations() {
+        assertEquals(R.string.subtitle_overview, MainActivity.resolveSubtitleRes(R.id.overviewFragment));
+        assertEquals(R.string.subtitle_transactions, MainActivity.resolveSubtitleRes(R.id.transactionsFragment));
+        assertEquals(R.string.subtitle_accounts, MainActivity.resolveSubtitleRes(R.id.accountsFragment));
+        assertEquals(R.string.subtitle_budgets, MainActivity.resolveSubtitleRes(R.id.budgetsFragment));
+        assertEquals(R.string.subtitle_analytics, MainActivity.resolveSubtitleRes(R.id.analyticsFragment));
+        assertEquals(R.string.subtitle_settings, MainActivity.resolveSubtitleRes(R.id.settingsFragment));
+        assertEquals(0, MainActivity.resolveSubtitleRes(-1));
     }
 }

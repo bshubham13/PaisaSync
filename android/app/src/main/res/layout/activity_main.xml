@@ -17,7 +17,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@color/ps_background"
             app:menu="@menu/top_app_bar_menu"
+            app:subtitleTextAppearance="@style/TextAppearance.PaisaSync.ToolbarSubtitle"
             app:title="@string/app_name"
+            app:titleTextAppearance="@style/TextAppearance.PaisaSync.ToolbarTitle"
             app:titleTextColor="@color/ps_foreground" />
 
         <View
