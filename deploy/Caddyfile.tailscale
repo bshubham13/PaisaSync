@@ -1,0 +1,23 @@
+# Tailscale HTTPS reverse proxy for Oracle Always Free VM deployment.
+# Generate certs on the host with:
+#   sudo tailscale cert <your-domain>.ts.net
+# Copy/mount certs to /etc/caddy/certs (0644 on .crt, 0600 owned by root or caddy UID on .key).
+
+{$TAILSCALE_DOMAIN} {
+	tls /etc/caddy/certs/{$TAILSCALE_DOMAIN}.crt /etc/caddy/certs/{$TAILSCALE_DOMAIN}.key
+	encode gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

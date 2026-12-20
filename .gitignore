@@ -1,0 +1,19 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Android release keystores & local properties
+*.jks
+*.keystore
+keystore.properties
+
+# Database backups & dumps
+backups/
+*.sql
+*.sql.gz
+*.dump
+
+# Local OS / editor artifacts
+.DS_Store
+Thumbs.db

@@ -1,0 +1,14 @@
+# Local HTTP reverse proxy for Docker Compose verification.
+# For Oracle VM deployment over Tailscale HTTPS, use deploy/Caddyfile.tailscale.
+
+:80 {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}
